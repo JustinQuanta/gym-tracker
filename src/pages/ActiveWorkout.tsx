@@ -135,15 +135,13 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts }: 
   const hist = useMemo(() => exerciseHistory(history, ex.exercise_id), [history, ex.exercise_id])
   const rec = useMemo(() => recommend(hist, settings), [hist, settings])
   const prev = useMemo(() => previousSets(history, ex.exercise_id).filter((s) => s.set_type !== 'warmup'), [history, ex.exercise_id])
-  // Buddy's most recent top set on this lift (great for big-3 days together)
-  const buddyTop = useMemo(() => {
-    const b = buddies[0]
-    if (!b) return null
+  // Each crew mate's most recent top set on this lift (great for big-3 days together)
+  const buddyTops = useMemo(() => buddies.flatMap((b) => {
     const h = exerciseHistory(allWorkouts.filter((w) => w.user_id === b.id), ex.exercise_id)[0]
-    if (!h) return null
+    if (!h) return []
     const top = h.sets.reduce((a, s) => (Number(s.weight_kg) > Number(a.weight_kg) ? s : a), h.sets[0])
-    return { name: b.display_name.split(' ')[0], color: b.color, text: `${fmt(Number(top.weight_kg))}×${top.reps}` }
-  }, [buddies, allWorkouts, ex.exercise_id])
+    return [{ id: b.id, name: b.display_name.split(' ')[0], color: b.color, text: `${fmt(Number(top.weight_kg))}×${top.reps}` }]
+  }), [buddies, allWorkouts, ex.exercise_id])
   if (!exercise) return null
   let workingIdx = 0
 
@@ -155,9 +153,13 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts }: 
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-bold text-accent">{exercise.name}</div>
         </div>
-        {buddyTop && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: `${buddyTop.color}22`, color: buddyTop.color }}>{buddyTop.name}: {buddyTop.text}</span>}
         <button onClick={() => setMenu(true)} className="press rounded-full bg-surface-2 p-1.5 text-muted" aria-label="Exercise options"><MoreHorizontal size={18} /></button>
       </div>
+      {buddyTops.length > 0 && (
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {buddyTops.map((t) => <span key={t.id} className="num rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: `${t.color}22`, color: t.color }}>{t.name}: {t.text}</span>)}
+        </div>
+      )}
 
       {/* Smart target */}
       <button onClick={() => setShowWhy((v) => !v)} className="mt-2 w-full rounded-2xl bg-accent/10 px-3 py-2.5 text-left">

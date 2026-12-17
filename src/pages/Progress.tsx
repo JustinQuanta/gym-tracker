@@ -22,13 +22,12 @@ export default function Progress() {
   const [bwOpen, setBwOpen] = useState(false)
   const bw = Number(me!.bodyweight_kg)
   const age = ageFromBirthYear(me!.birth_year)
-  const buddy = buddies[0]
 
   const lifts = LIFTS.map((l) => {
     const ex = exercises.find((e) => e.big3 === l.key)
     const best = ex ? bestE1rm(myWorkouts, ex.id) : 0
-    const buddyBest = ex && buddy ? bestE1rm(workouts.filter((w) => w.user_id === buddy.id), ex.id) : 0
-    return { ...l, ex, best, buddyBest, std: standardFor(l.key, best, bw, me!.sex!, age) }
+    const marks = ex ? buddies.map((b) => ({ oneRm: bestE1rm(workouts.filter((w) => w.user_id === b.id), ex.id), color: b.color, name: b.display_name })) : []
+    return { ...l, ex, best, marks, std: standardFor(l.key, best, bw, me!.sex!, age) }
   })
   const total = lifts.reduce((a, l) => a + l.best, 0)
   const score = total && lifts.every((l) => l.best) ? dots(total, bw, me!.sex!) : 0
@@ -74,7 +73,7 @@ export default function Progress() {
                 <div className="num text-[13px] text-muted">{l.std.ratio.toFixed(2)}× BW</div>
               </div>
               <div className="text-[14px]">Stronger than <b className="text-accent">{Math.round(l.std.percentile)}%</b> of gym-goers your size</div>
-              <TierLadder std={l.std} oneRm={l.best} buddy={buddy && l.buddyBest ? { oneRm: l.buddyBest, color: buddy.color, name: buddy.display_name } : undefined} />
+              <TierLadder std={l.std} oneRm={l.best} buddies={l.marks} />
               <div className="mt-1 flex justify-between text-[12px] text-muted">
                 <span>{l.std.nextTier ? `${l.std.nextTier}: ${kg(l.std.nextTierKg!, 0)} kg (+${kg(l.std.nextTierKg! - l.best, 0)})` : 'Top tier reached 👑'}</span>
                 <span>Top 10% powerlifter: {kg(l.std.competitionP90Kg, 0)} kg</span>

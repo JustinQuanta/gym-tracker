@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Bell, BellOff, Download, LogOut, Smartphone, Share, PlusSquare, Users } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Bell, BellOff, Download, LogOut, Smartphone, Share, PlusSquare, Users, BookOpen } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { Button, Card, Field, Input, Screen, SectionTitle, Segmented } from '../components/ui'
@@ -12,6 +13,7 @@ const COLORS = ['#C6F432', '#5AC8FA', '#FF9F0A', '#FF6B9A', '#BF8CFF', '#34D399'
 
 export default function Settings() {
   const { me, updateProfile, crews, refresh, myWorkouts, exById, session } = useStore()
+  const nav = useNavigate()
   const [name, setName] = useState(me!.display_name)
   const [bw, setBw] = useState(String(me!.bodyweight_kg ?? ''))
   const [birth, setBirth] = useState(String(me!.birth_year ?? ''))
@@ -108,6 +110,9 @@ export default function Settings() {
       <SectionTitle>Crew</SectionTitle>
       <CrewSetup />
       {crews[0] && <Button variant="ghost" block className="mt-2 text-danger" onClick={leave}><Users size={16} />Leave crew</Button>}
+
+      <SectionTitle>Help</SectionTitle>
+      <Button variant="secondary" block onClick={() => nav('/guide')}><BookOpen size={16} />How to use IronPair</Button>
 
       <SectionTitle>Data</SectionTitle>
       <Card className="space-y-2">

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session as AuthSession } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { supabase, OPENED_FROM_RECOVERY_LINK } from './supabase'
 import type { Bodyweight, Crew, DraftWorkout, Exercise, Goal, Profile, Routine, Workout } from './types'
 
 /* ---------------- Offline outbox: finished workouts waiting to sync ---------------- */
@@ -37,6 +37,12 @@ interface Store {
   me: Profile | null
   profiles: Record<string, Profile>
   buddies: Profile[]
+  /** The crew mate picked for head-to-head comparisons. */
+  buddy: Profile | null
+  setBuddyId: (id: string) => void
+  /** True after opening a password-reset link: show the "set new password" screen. */
+  recovering: boolean
+  endRecovery: () => void
   crews: Crew[]
   exercises: Exercise[]
   exById: Record<string, Exercise>
@@ -66,11 +72,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useState<Goal[]>([])
   const [bodyweights, setBodyweights] = useState<Bodyweight[]>([])
   const [pending, setPending] = useState(readOutbox().length)
+  const [buddyId, setBuddyIdState] = useState<string | null>(localStorage.getItem('ironpair.buddy'))
+  const [recovering, setRecovering] = useState(OPENED_FROM_RECOVERY_LINK)
   const userId = session?.user.id
+  const setBuddyId = useCallback((id: string) => { localStorage.setItem('ironpair.buddy', id); setBuddyIdState(id) }, [])
+  const endRecovery = useCallback(() => setRecovering(false), [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'PASSWORD_RECOVERY') setRecovering(true); setSession(s) })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -148,13 +158,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => {
     const me = userId ? profiles[userId] ?? null : null
     const buddies = memberIds.filter((id) => id !== userId && profiles[id]).map((id) => profiles[id])
+    const buddy = buddies.find((b) => b.id === buddyId) ?? buddies[0] ?? null
     return {
-      session, ready, loading, me, profiles, buddies, crews, exercises,
+      session, ready, loading, me, profiles, buddies, buddy, setBuddyId, recovering, endRecovery, crews, exercises,
       exById: Object.fromEntries(exercises.map((e) => [e.id, e])),
       workouts, myWorkouts: workouts.filter((w) => w.user_id === userId),
       routines, goals, bodyweights, pending, refresh, saveWorkout, updateProfile,
     }
-  }, [session, ready, loading, profiles, memberIds, crews, exercises, workouts, routines, goals, bodyweights, pending, refresh, saveWorkout, updateProfile, userId])
+  }, [session, ready, loading, profiles, memberIds, crews, exercises, workouts, routines, goals, bodyweights, pending, refresh, saveWorkout, updateProfile, userId, buddyId, setBuddyId, recovering, endRecovery])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

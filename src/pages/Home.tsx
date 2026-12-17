@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Flame, Trophy, Target, ChevronRight, CloudOff, Sparkles } from 'lucide-react'
+import { Flame, Trophy, Target, ChevronRight, CloudOff, Sparkles, CircleHelp, X, BookOpen } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { Avatar, Card, Ring, SectionTitle, Screen, Bar, Pill } from '../components/ui'
 import StartSheet from '../components/StartSheet'
+import { GUIDE_SEEN_KEY } from './Guide'
 import { exerciseHistory, sessionsInWeek, weekStreak, prsInWorkout } from '../lib/stats'
 import { recommend, settingsFor } from '../lib/progression'
 import { ageFromBirthYear, standardFor } from '../lib/strength'
@@ -21,6 +22,8 @@ export default function Home() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [startOpen, setStartOpen] = useState(false)
+  const [showTour, setShowTour] = useState(() => !localStorage.getItem(GUIDE_SEEN_KEY))
+  const hideTour = () => { localStorage.setItem(GUIDE_SEEN_KEY, '1'); setShowTour(false) }
   useEffect(() => { if (params.get('start')) { setStartOpen(true); setParams({}, { replace: true }) } }, [params, setParams])
 
   const done = sessionsInWeek(workouts, me!.id)
@@ -43,7 +46,20 @@ export default function Home() {
 
   return (
     <Screen title={<span>{greet},<br /><span className="text-accent">{me!.display_name.split(' ')[0]}</span></span>}
-      right={<button onClick={() => nav('/settings')} aria-label="Settings"><Avatar name={me!.display_name} color={me!.color} size={34} /></button>}>
+      right={<>
+        <button onClick={() => nav('/guide')} aria-label="How to use IronPair" className="press rounded-full p-1 text-muted"><CircleHelp size={24} /></button>
+        <button onClick={() => nav('/settings')} aria-label="Settings"><Avatar name={me!.display_name} color={me!.color} size={34} /></button>
+      </>}>
+      {showTour && (
+        <Card className="mb-3 flex items-center gap-3 bg-accent/10" onClick={() => nav('/guide')}>
+          <div className="rounded-xl bg-accent/20 p-2 text-accent"><BookOpen size={20} /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-semibold">New here? Take the 2-minute tour</div>
+            <div className="text-[13px] text-muted">Logging, smart targets, the leaderboard and reminders.</div>
+          </div>
+          <button onClick={(e) => { e.stopPropagation(); hideTour() }} aria-label="Dismiss" className="p-1 text-muted"><X size={18} /></button>
+        </Card>
+      )}
       {pending > 0 && (
         <div className="mb-3 flex items-center gap-2 rounded-2xl bg-gold/10 px-4 py-3 text-[13px] text-gold"><CloudOff size={16} />{pending} workout{pending > 1 ? 's' : ''} waiting to sync. They'll upload when you're back online.</div>
       )}
@@ -56,9 +72,9 @@ export default function Home() {
         <div className="flex-1">
           <div className="text-[13px] text-muted">This week</div>
           <div className="text-[17px] font-semibold">{done >= me!.weekly_goal ? 'Weekly goal smashed 🎉' : `${me!.weekly_goal - done} session${me!.weekly_goal - done > 1 ? 's' : ''} to go`}</div>
-          <div className="mt-1 flex items-center gap-3 text-[13px]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px]">
             <span className="flex items-center gap-1 text-gold"><Flame size={15} />{streak} week streak</span>
-            {buddies[0] && <span className="flex items-center gap-1 text-buddy">{buddies[0].display_name.split(' ')[0]}: {sessionsInWeek(workouts, buddies[0].id)}/{buddies[0].weekly_goal}</span>}
+            {buddies.map((b) => <span key={b.id} className="num flex items-center gap-1" style={{ color: b.color }}>{b.display_name.split(' ')[0]}: {sessionsInWeek(workouts, b.id)}/{b.weekly_goal}</span>)}
           </div>
         </div>
       </Card>
@@ -66,7 +82,7 @@ export default function Home() {
       <button onClick={() => setStartOpen(true)} className="press mt-3 flex h-14 w-full items-center justify-center rounded-full bg-accent text-[17px] font-bold text-accent-ink">Start workout</button>
 
       {/* Smart targets */}
-      <SectionTitle action={<span className="flex items-center gap-1 text-[12px] text-accent"><Sparkles size={13} />Smart targets</span>}>Next session</SectionTitle>
+      <SectionTitle action={<button onClick={() => nav('/guide?s=targets')} className="flex items-center gap-1 text-[12px] text-accent"><Sparkles size={13} />How targets work</button>}>Next session</SectionTitle>
       <div className="space-y-2">
         {big3.map((b) => (
           <Card key={b.key} onClick={() => nav(`/progress/${b.ex.id}`)} className="flex items-center gap-3 py-3.5">

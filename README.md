@@ -1,4 +1,4 @@
-# IronPair: gym tracker for two
+# IronPair: gym tracker for your crew
 
 A workout tracker for you and your gym buddy, installable on iPhone and Android. Log your sets, get a smart target for next session, compare your lifts with strength standards, and see how you stack up against each other.
 
@@ -9,7 +9,9 @@ A workout tracker for you and your gym buddy, installable on iPhone and Android.
 - **Rest timer** with sound and vibration, a **warm-up generator** and a **plate calculator** (kg plates).
 - **PR detection** with a live pop-up during the workout and a summary afterwards.
 - **Strength standards**: bench, squat and deadlift vs bodyweight-ratio tiers (Beginner to Elite, with a percentile), age-adjusted, plus your DOTS score and the 90th percentile of raw powerlifters (from a 2024 study of 809,986 meet entries).
-- **Crew (head-to-head)**: link up with an invite code. You get side-by-side lifts and DOTS, both of you on the same progress charts, weekly streaks, a shared feed and 💪 reactions.
+- **Crew**: link up with an invite code (up to 10 people). You get a leaderboard that ranks the crew by **% improvement on their own Big 3 baseline**, consistency against their own weekly goal, PRs and DOTS, over 4 weeks, 12 weeks or all time. Plus head-to-head with any crew mate, everyone on the same progress charts and strength ladders, weekly streaks, a shared feed and 💪 reactions.
+- **In-app guide**: the **?** on Home (and Settings → Help) opens a short tour of every feature. Screens link to the relevant topic.
+- **Account recovery**: "Forgot password?" emails a link that opens a set-new-password screen.
 - **Goals**: a lift or bodyweight target, with suggested next milestones and a projected date from your recent trend.
 - **Reminders (web push)**: gym-day reminders at your chosen time, a Friday nudge if you're behind your weekly goal, and an alert when your buddy trains or hits a PR.
 - **Works offline**: a workout in progress survives the app closing, and finished workouts sync when you're back online.

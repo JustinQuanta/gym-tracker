@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useStore } from './lib/store'
 import TabBar from './components/TabBar'
@@ -13,12 +14,16 @@ import Crew from './pages/Crew'
 import Goals from './pages/Goals'
 import Settings from './pages/Settings'
 import RoutineEditor from './pages/RoutineEditor'
+import ResetPassword from './pages/ResetPassword'
+import Guide from './pages/Guide'
 
 export default function App() {
-  const { session, ready, me } = useStore()
+  const { session, ready, me, recovering } = useStore()
   const loc = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   if (!ready) return <Splash />
   if (!session) return <Auth />
+  if (recovering) return <ResetPassword />
   if (!me) return <Splash />
   if (!me.sex || !me.bodyweight_kg) return <Onboarding />
   const hideTabs = loc.pathname.startsWith('/workout') || loc.pathname.startsWith('/routines/')
@@ -34,6 +39,7 @@ export default function App() {
         <Route path="/crew" element={<Crew />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/guide" element={<Guide />} />
         <Route path="/routines/:id" element={<RoutineEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

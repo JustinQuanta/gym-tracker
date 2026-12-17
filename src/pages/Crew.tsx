@@ -1,20 +1,21 @@
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Crown, Flame, Trophy, Swords } from 'lucide-react'
+import { Crown, Flame, Trophy, Swords, TrendingUp, CalendarCheck, Scale } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { Avatar, Card, Pill, Screen, SectionTitle } from '../components/ui'
+import { Avatar, Card, Pill, Screen, SectionTitle, Segmented } from '../components/ui'
 import CrewSetup from '../components/CrewSetup'
 import { bestE1rm, prsInWorkout, sessionsInWeek, weekStreak, workoutVolume } from '../lib/stats'
 import { dots } from '../lib/strength'
 import { fmt } from '../lib/progression'
 import { cx, kg, relDay, tonnes } from '../lib/util'
+import { rank, standings, type Board, type Standing } from '../lib/leaderboard'
 import type { Big3, Profile } from '../lib/types'
 
 const LIFTS: { key: Big3; label: string }[] = [{ key: 'squat', label: 'Squat' }, { key: 'bench', label: 'Bench' }, { key: 'deadlift', label: 'Deadlift' }]
 
 export default function Crew() {
-  const { me, buddies, crews, workouts, exercises, profiles, exById } = useStore()
+  const { me, buddies, buddy, setBuddyId, crews, workouts, exercises, profiles, exById } = useStore()
   const nav = useNavigate()
-  const buddy = buddies[0]
 
   if (!crews.length || !buddy) {
     return (
@@ -39,7 +40,7 @@ export default function Crew() {
       sessions30: recent.length, volume30: recent.reduce((a, w) => a + workoutVolume(w), 0),
     }
   }
-  const a = stat(me!), b = stat(buddy)
+  const a = stat(me!), b = stat(buddy!)
 
   const rows: { label: string; a: number; b: number; fmt: (n: number) => string }[] = [
     ...LIFTS.map((l) => ({ label: l.label, a: a.lifts[l.key], b: b.lifts[l.key], fmt: (n: number) => (n ? kg(n, 0) : '–') })),
@@ -50,10 +51,24 @@ export default function Crew() {
 
   return (
     <Screen title="Crew">
+      <Leaderboard people={[me!, ...buddies]} />
+
+      <SectionTitle>Head to head</SectionTitle>
+      {buddies.length > 1 && (
+        <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1">
+          {buddies.map((b) => (
+            <button key={b.id} onClick={() => setBuddyId(b.id)}
+              className={cx('press flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[14px] font-semibold', b.id === buddy.id ? 'bg-surface-3 text-ink' : 'bg-surface-2 text-muted')}
+              style={b.id === buddy.id ? { boxShadow: `inset 0 0 0 2px ${b.color}` } : undefined}>
+              <Avatar name={b.display_name} color={b.color} size={26} />{b.display_name.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+      )}
       <Card>
         <div className="flex items-center justify-between">
           <div className="flex flex-col items-center gap-1"><Avatar name={me!.display_name} color={me!.color} size={52} /><div className="text-[14px] font-semibold">You</div></div>
-          <div className="flex flex-col items-center text-muted"><Swords size={22} /><div className="text-[11px] font-semibold uppercase tracking-wider">Head to head</div></div>
+          <div className="flex flex-col items-center text-muted"><Swords size={22} /><div className="text-[11px] font-semibold uppercase tracking-wider">vs</div></div>
           <div className="flex flex-col items-center gap-1"><Avatar name={buddy.display_name} color={buddy.color} size={52} /><div className="text-[14px] font-semibold">{buddy.display_name.split(' ')[0]}</div></div>
         </div>
         <div className="mt-4 space-y-3">
@@ -78,8 +93,9 @@ export default function Crew() {
         <div className="mt-3 text-center text-[12px] text-dim">Lifts are best estimated 1RMs. DOTS adjusts for bodyweight, so it's the fair pound-for-pound comparison.</div>
       </Card>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {[{ p: me!, s: a, label: 'You' }, { p: buddy, s: b, label: buddy.display_name.split(' ')[0] }].map(({ p, s, label }) => (
+      <SectionTitle>This week</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        {[{ p: me!, s: a, label: 'You' }, ...buddies.map((p) => ({ p, s: p.id === buddy.id ? b : stat(p), label: p.display_name.split(' ')[0] }))].map(({ p, s, label }) => (
           <Card key={p.id}>
             <div className="text-[13px] font-semibold" style={{ color: p.color }}>{label}</div>
             <div className="num mt-1 text-[22px] font-bold">{s.week}/{p.weekly_goal}<span className="text-[13px] font-medium text-muted"> this week</span></div>
@@ -120,5 +136,73 @@ export default function Crew() {
       <SectionTitle>Invite</SectionTitle>
       <CrewSetup />
     </Screen>
+  )
+}
+
+const MEDALS = ['🥇', '🥈', '🥉']
+const BOARDS: { value: Board; label: string; icon: typeof Trophy; blurb: string }[] = [
+  { value: 'improvement', label: 'Improved', icon: TrendingUp, blurb: 'Big 3 gain vs. your own starting point, so everyone competes against themselves.' },
+  { value: 'consistency', label: 'Showed up', icon: CalendarCheck, blurb: "Sessions logged vs. each person's own weekly goal." },
+  { value: 'prs', label: 'PRs', icon: Trophy, blurb: 'New estimated-1RM records set in this period.' },
+  { value: 'dots', label: 'DOTS', icon: Scale, blurb: 'Pound-for-pound strength: Big 3 total adjusted for bodyweight.' },
+]
+const PERIODS: { value: number; label: string }[] = [{ value: 28, label: '4 weeks' }, { value: 84, label: '12 weeks' }, { value: 0, label: 'All time' }]
+const SHORT: Record<Big3, string> = { squat: 'SQ', bench: 'BP', deadlift: 'DL' }
+
+const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`
+
+function Leaderboard({ people }: { people: Profile[] }) {
+  const { me, workouts, exercises } = useStore()
+  const nav = useNavigate()
+  const [board, setBoard] = useState<Board>(() => (localStorage.getItem('ironpair.board') as Board) || 'improvement')
+  const [days, setDays] = useState<number>(() => Number(localStorage.getItem('ironpair.period') ?? 28))
+  const pick = (b: Board) => { setBoard(b); localStorage.setItem('ironpair.board', b) }
+  const pickDays = (d: number) => { setDays(d); localStorage.setItem('ironpair.period', String(d)) }
+  const list = useMemo(() => rank(standings(people, workouts, exercises, days || null), board), [people, workouts, exercises, days, board])
+  const meta = BOARDS.find((x) => x.value === board)!
+
+  const main = (s: Standing) =>
+    board === 'improvement' ? (s.improvement == null ? '–' : pct(s.improvement))
+      : board === 'consistency' ? `${Math.round(Math.min(s.consistency, 9.99) * 100)}%`
+      : board === 'prs' ? String(s.prs)
+      : s.dots ? String(Math.round(s.dots)) : '–'
+  const sub = (s: Standing) =>
+    board === 'improvement' ? (s.lifts.length ? s.lifts.map((l) => `${SHORT[l.lift]}\u00a0${l.pct >= 0 ? '+' : ''}${Math.round(l.pct)}%`).join('\u00a0· ') : 'Log squat, bench or deadlift to enter')
+      : board === 'consistency' ? `${s.sessions} of ${s.target} planned sessions`
+      : board === 'prs' ? `${s.sessions} session${s.sessions === 1 ? '' : 's'}`
+      : s.dots ? 'Big 3 total ÷ bodyweight' : 'Needs all 3 lifts + bodyweight'
+  const hasScore = (s: Standing) => (board === 'improvement' ? s.improvement != null : board === 'dots' ? s.dots > 0 : board === 'prs' ? s.prs > 0 : s.sessions > 0)
+  let place = 0
+
+  return (
+    <Card>
+      <div className="flex items-center gap-2"><Crown size={18} className="text-gold" /><div className="flex-1 text-[17px] font-bold">Leaderboard</div>
+        <select value={days} onChange={(e) => pickDays(Number(e.target.value))} aria-label="Period" className="rounded-full bg-surface-2 px-3 py-1 text-[13px] font-semibold text-ink">
+          {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+      </div>
+      <div className="mt-3"><Segmented value={board} onChange={pick} options={BOARDS.map((b) => ({ value: b.value, label: b.label }))} /></div>
+      <div className="mt-2 text-[12px] text-dim">{meta.blurb} <button onClick={() => nav('/guide?s=crew')} className="font-semibold text-accent">How it works</button></div>
+      <div className="mt-3 space-y-2">
+        {list.map((s, i) => {
+          const scored = hasScore(s)
+          if (scored && (i === 0 || main(s) !== main(list[i - 1]))) place = i
+          const isMe = s.profile.id === me!.id
+          return (
+            <div key={s.profile.id} className={cx('flex items-center gap-3 rounded-2xl px-3 py-2.5', isMe ? 'bg-accent/10' : 'bg-surface-2')}>
+              <div className="w-7 text-center text-[20px]">{scored ? MEDALS[place] ?? <span className="num text-[15px] font-bold text-muted">{place + 1}</span> : <span className="text-[15px] text-dim">–</span>}</div>
+              <Avatar name={s.profile.display_name} color={s.profile.color} size={36} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 truncate text-[15px] font-semibold">{isMe ? 'You' : s.profile.display_name.split(' ')[0]}
+                  {s.streak > 0 && <span className="flex items-center gap-0.5 text-[12px] font-semibold text-gold"><Flame size={12} />{s.streak}</span>}
+                </div>
+                <div className="num text-[12px] leading-snug text-muted">{sub(s)}</div>
+              </div>
+              <div className={cx('num text-[20px] font-bold', scored && place === 0 ? 'text-accent' : 'text-ink')}>{main(s)}</div>
+            </div>
+          )
+        })}
+      </div>
+    </Card>
   )
 }

@@ -21,18 +21,17 @@ export default function ExerciseDetail() {
   const [editing, setEditing] = useState(false)
   const ex = exById[id!]
   const hist = useMemo(() => (ex ? exerciseHistory(myWorkouts, ex.id) : []), [ex, myWorkouts])
-  const buddy = buddies[0]
-  const bHist = useMemo(() => (ex && buddy ? exerciseHistory(workouts.filter((w) => w.user_id === buddy.id), ex.id) : []), [ex, buddy, workouts])
+  const bHists = useMemo(() => (ex ? buddies.map((b) => ({ b, hist: exerciseHistory(workouts.filter((w) => w.user_id === b.id), ex.id) })).filter((x) => x.hist.length) : []), [ex, buddies, workouts])
   if (!ex) return <Screen title="Exercise" back>{null}</Screen>
 
   const settings = settingsFor(ex, me!.exercise_prefs?.[ex.id])
   const rec = recommend(hist, settings)
   const val = (s: Session) => (metric === 'e1rm' ? s.bestE1rm : metric === 'top' ? s.topWeight : s.volume)
   const cutoff = range ? Date.now() - range * 864e5 : 0
-  const points = new Map<string, { t: number; d: string; me?: number; buddy?: number }>()
+  const points = new Map<string, { t: number; d: string; [k: string]: number | string | undefined }>()
   for (const s of hist) if (+new Date(s.date) >= cutoff) points.set(s.date, { t: +new Date(s.date), d: shortDate(s.date), me: Math.round(val(s) * 10) / 10 })
-  for (const s of bHist) if (+new Date(s.date) >= cutoff) points.set(s.date + 'b', { t: +new Date(s.date), d: shortDate(s.date), buddy: Math.round(val(s) * 10) / 10 })
-  const data = [...points.values()].sort((a, b) => a.t - b.t)
+  for (const { b, hist: bh } of bHists) for (const s of bh) if (+new Date(s.date) >= cutoff) points.set(s.date + b.id, { t: +new Date(s.date), d: shortDate(s.date), [b.id]: Math.round(val(s) * 10) / 10 })
+  const data = [...points.values()].sort((a, b) => (a.t as number) - (b.t as number))
 
   // Records
   const allSets = hist.flatMap((h) => h.sets.map((s) => ({ ...s, date: h.date })))
@@ -67,9 +66,9 @@ export default function ExerciseDetail() {
                 <XAxis dataKey="d" tick={{ fill: '#5b616b', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
                 <YAxis domain={['auto', 'auto']} tick={{ fill: '#5b616b', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: '#1b1e24', border: 'none', borderRadius: 12 }} labelStyle={{ color: '#8a919c' }} />
-                {bHist.length > 0 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
+                {bHists.length > 0 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
                 <Line dataKey="me" name="You" stroke={me!.color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
-                {bHist.length > 0 && <Line dataKey="buddy" name={buddy!.display_name.split(' ')[0]} stroke={buddy!.color} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 2 }} connectNulls />}
+                {bHists.map(({ b }) => <Line key={b.id} dataKey={b.id} name={b.display_name.split(' ')[0]} stroke={b.color} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 2 }} connectNulls />)}
               </LineChart>
             </ResponsiveContainer>
           </div>
