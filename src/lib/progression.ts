@@ -137,13 +137,13 @@ export const fmt = (n: number) => (Math.round(n * 100) / 100).toString()
 export const load = (w: number) => (w > 0 ? `${fmt(w)} kg` : 'Bodyweight')
 
 /* ---------------- Warm-up generator & plate calculator ---------------- */
+/** Two quick ramp-up sets (about 50% x 5, then 75% x 3), or just the empty bar when the work weight is light. */
 export function warmupSets(workWeight: number, bar = 20): { weight: number; reps: number }[] {
   if (workWeight <= bar + 10) return [{ weight: bar, reps: 10 }]
-  const plan: [number, number][] = [[0, 10], [0.4, 5], [0.6, 3], [0.8, 2]]
-  if (workWeight >= 140) plan.push([0.9, 1])
+  const plan: [number, number][] = [[0.5, 5], [0.75, 3]]
   const out: { weight: number; reps: number }[] = []
   for (const [pct, reps] of plan) {
-    const w = pct === 0 ? bar : Math.max(bar, roundTo(workWeight * pct, 2.5))
+    const w = Math.min(Math.max(bar, roundTo(workWeight * pct, 2.5)), workWeight - 2.5)
     if (!out.length || w > out[out.length - 1].weight) out.push({ weight: w, reps })
   }
   return out

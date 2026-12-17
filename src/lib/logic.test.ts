@@ -39,7 +39,16 @@ describe('strength maths', () => {
   })
   it('DOTS in a sane range', () => { const d = dots(500, 83, 'male'); expect(d).toBeGreaterThan(330); expect(d).toBeLessThan(360) })
   it('plates per side', () => { expect(platesPerSide(100).plates).toEqual([25, 15]); expect(platesPerSide(61.25)).toEqual({ plates: [20], remainder: 1.25 }) })
-  it('warm-ups ramp below working weight', () => { const w = warmupSets(100); expect(w[0].weight).toBe(20); expect(Math.max(...w.map((x) => x.weight))).toBeLessThan(100) })
+  it('gives two warm-up sets that ramp below working weight', () => {
+    expect(warmupSets(100)).toEqual([{ weight: 50, reps: 5 }, { weight: 75, reps: 3 }])
+    expect(warmupSets(140)).toEqual([{ weight: 70, reps: 5 }, { weight: 105, reps: 3 }])
+    expect(warmupSets(25)).toEqual([{ weight: 20, reps: 10 }])
+    for (const kg of [32.5, 40, 60, 87.5, 200]) {
+      const w = warmupSets(kg)
+      expect(w.length).toBeLessThanOrEqual(2)
+      expect(Math.max(...w.map((x) => x.weight))).toBeLessThan(kg)
+    }
+  })
 })
 
 describe('streaks and PRs', () => {
