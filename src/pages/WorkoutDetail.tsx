@@ -73,7 +73,7 @@ export default function WorkoutDetail() {
   const saveRoutine = async () => {
     const items = [...blocks.values()].map((sets) => ({ exercise_id: sets[0].exercise_id, sets: sets.filter((s) => s.set_type !== 'warmup').length || 1 }))
     await supabase.from('routines').insert({ name: w.name, items, position: routines.length })
-    await refresh(); alert('Saved as a routine')
+    await refresh(); alert('Saved as a template. Find it under Templates.')
   }
 
   const share = async () => {
@@ -147,11 +147,11 @@ export default function WorkoutDetail() {
           <>
             <Button variant="secondary" onClick={edit}><Pencil size={16} />Edit</Button>
             <Button variant="secondary" onClick={repeat}><Repeat size={16} />Repeat</Button>
-            <Button variant="secondary" onClick={saveRoutine}><Copy size={16} />Save as routine</Button>
+            <Button variant="secondary" onClick={saveRoutine}><Copy size={16} />Save as template</Button>
             <Button variant="danger" onClick={del}><Trash2 size={16} />Delete</Button>
           </>
         ) : (
-          <Button variant="secondary" className="col-span-2" onClick={saveRoutine}><Copy size={16} />Copy as my routine</Button>
+          <Button variant="secondary" className="col-span-2" onClick={saveRoutine}><Copy size={16} />Copy as my template</Button>
         )}
       </div>
     </Screen>

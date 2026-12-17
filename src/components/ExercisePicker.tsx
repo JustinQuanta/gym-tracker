@@ -89,10 +89,10 @@ function CreateExercise({ open, initialName, onClose, onCreated }: { open: boole
     <Sheet open={open} onClose={onClose} title="New exercise">
       <div className="space-y-4">
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Incline Hammer Curl" autoFocus /></Field>
-        <Field label="Muscle group">
+        <Field group label="Muscle group">
           <div className="flex flex-wrap gap-2">{GROUPS.slice(1).map((g) => <button key={g} onClick={() => setGroup(g)} className={cx('h-8 rounded-full px-3 text-[13px] font-semibold', group === g ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-muted')}>{g}</button>)}</div>
         </Field>
-        <Field label="Equipment">
+        <Field group label="Equipment">
           <div className="flex flex-wrap gap-2">{EQUIP.map((g) => <button key={g} onClick={() => setEquip(g)} className={cx('h-8 rounded-full px-3 text-[13px] font-semibold capitalize', equip === g ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-muted')}>{g}</button>)}</div>
         </Field>
         {err && <div className="text-[13px] text-danger">{err}</div>}

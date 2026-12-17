@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { Bar, Button, Card, Empty, Field, Input, Pill, Screen, SectionTitle, Segmented, Sheet } from '../components/ui'
 import { bestE1rm } from '../lib/stats'
 import ExercisePicker from '../components/ExercisePicker'
+import { DeadlineField } from '../components/Pickers'
 import { fmtGoalValue, goalCurrent, goalKindFor, goalMetricLabel, goalProgress, goalTitle, repUnit } from '../lib/goals'
 import { ageFromBirthYear, standardFor } from '../lib/strength'
 import { supabase } from '../lib/supabase'
@@ -159,7 +160,7 @@ function AddGoal({ initial, onClose }: { initial: { exercise_id: string | null; 
         <Field label={label} hint={kind === 'reps' ? (current ? `Best so far: ${fmtGoalValue(kind, current, ex)}` : `Tracks your best single set of ${ex?.name.replace(/ \(.*\)/, '')}.`) : kind === 'e1rm' && !current ? 'Estimated from your best set, so you never need to test a true max.' : current ? `Current: ${kg(current, 1)} kg` : undefined}>
           <Input type="number" inputMode={kind === 'reps' ? 'numeric' : 'decimal'} value={target} onChange={(e) => setTarget(e.target.value)} placeholder={kind === 'reps' ? '15' : '100'} />
         </Field>
-        <Field label="Deadline (optional)"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
+        <Field group label="Deadline (optional)"><DeadlineField value={deadline} onChange={setDeadline} /></Field>
         <Button size="lg" block disabled={!parseFloat(target) || (mode === 'lift' && !exId)} onClick={save}>Create goal</Button>
       </div>
       <ExercisePicker open={picking} multi={false} title="Choose exercise" onClose={() => setPicking(false)} onPick={([id]) => { if (id !== exId) setTarget(''); setExId(id) }} />

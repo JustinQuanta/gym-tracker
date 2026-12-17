@@ -102,6 +102,14 @@ export default function ActiveWorkout() {
     setDraft(null)
   }
 
+  const restartClock = () => {
+    const sets = doneSets.length
+    const msg = sets
+      ? `Restart the workout clock from now? Your ${sets} logged set${sets > 1 ? 's' : ''} stay. Only the duration changes.`
+      : 'Restart the workout clock from now? Use this if you started the workout before you were ready.'
+    if (confirm(msg)) mut((d) => { d.started_at = new Date().toISOString() })
+  }
+
   const discard = () => {
     if (!confirm(draft.editing ? 'Discard your changes?' : 'Discard this workout? Logged sets will be lost.')) return
     restTimer.stop(); leaving.current = true; nav(draft.editing ? `/history/${draft.id}` : '/', { replace: true }); setDraft(null)
@@ -113,7 +121,9 @@ export default function ActiveWorkout() {
         <div className="flex h-12 items-center gap-3 px-4">
           <button onClick={discard} className="text-[15px] text-danger">{draft.editing ? 'Cancel' : 'Discard'}</button>
           <div className="flex-1 text-center">
-            {!draft.editing && <div className="num flex items-center justify-center gap-1.5 text-[15px] font-semibold"><Timer size={15} className="text-accent" />{clock(elapsed)}</div>}
+            {!draft.editing && (
+              <button onClick={restartClock} aria-label="Workout clock: tap to restart from now" className="num inline-flex items-center justify-center gap-1.5 text-[15px] font-semibold"><Timer size={15} className="text-accent" />{clock(elapsed)}</button>
+            )}
           </div>
           {!draft.editing && <button onClick={() => setTimerSheet(true)} aria-label="Rest timer" className="press rounded-full bg-surface-2 p-2 text-accent"><AlarmClock size={18} /></button>}
           <Button size="sm" onClick={() => setFinishing(true)} disabled={!doneSets.length}>{draft.editing ? 'Save' : 'Finish'}</Button>

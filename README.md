@@ -15,7 +15,9 @@ A workout tracker for you and your gym buddy, installable on iPhone and Android.
 - **Goals**: a target for any exercise in the library (estimated 1RM for weighted moves, reps in one set for bodyweight moves like pull-ups, seconds for planks) or a bodyweight target, with suggested next milestones and a projected date from your recent trend.
 - **Reminders (web push)**: gym-day reminders at your chosen time, a Friday nudge if you're behind your weekly goal, and an alert when your buddy trains or hits a PR.
 - **Works offline**: a workout in progress survives the app closing, and finished workouts sync when you're back online.
-- Routines and templates (Big 3 Day / Upper / Lower), history calendar, bodyweight log, CSV export.
+- **Templates** (unlimited, planned on their own page with no clock running): build your own, add a suggested one (Big 3 Day / Upper / Lower) or copy a crew mate's. **Start workout** previews a template before the clock starts, and the clock can be restarted if you started early.
+- In-app time and date pickers (the browser's own dialogs can push their buttons off-screen on Android with large display sizes).
+- History calendar, bodyweight log, CSV export.
 
 ## Stack
 

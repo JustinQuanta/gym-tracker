@@ -63,14 +63,16 @@ export function Button({ variant = 'primary', size = 'md', block, className, ...
   )
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
-  return (
-    <label className="block">
+/** Labelled form row. Use `group` when it holds several buttons rather than one input, so the label doesn't attach to the first button. */
+export function Field({ label, hint, children, group }: { label: string; hint?: ReactNode; children: ReactNode; group?: boolean }) {
+  const body = (
+    <>
       <div className="mb-1.5 px-1 text-[13px] font-medium text-muted">{label}</div>
       {children}
       {hint && <div className="mt-1 px-1 text-[12px] text-dim">{hint}</div>}
-    </label>
+    </>
   )
+  return group ? <div role="group" aria-label={label} className="block">{body}</div> : <label className="block">{body}</label>
 }
 
 export function Input(p: InputHTMLAttributes<HTMLInputElement>) {

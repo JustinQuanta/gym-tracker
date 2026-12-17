@@ -68,7 +68,7 @@ export function recommend(history: Session[], s: Settings, now = new Date()): Re
     const w = roundTo(top * 0.9, step)
     return {
       kind: 'return', weight: w, reps: s.rep_min, sets,
-      headline: `Ease back in: ${fmt(w)} kg × ${s.rep_min}`,
+      headline: `Ease back in: ${load(w)} × ${s.rep_min}`,
       reason: `It's been ${Math.round(daysSince)} days. Start ~10% lighter and you'll be back to ${fmt(top)} kg within 2–3 sessions.`,
       note,
     }
@@ -78,7 +78,7 @@ export function recommend(history: Session[], s: Settings, now = new Date()): Re
     const w = top + s.increment_kg
     return {
       kind: 'increase', weight: w, reps: s.rep_min, sets,
-      headline: `Go up: ${fmt(w)} kg × ${s.rep_min}`,
+      headline: `Go up: ${load(w)} × ${s.rep_min}`,
       reason: `You hit ${s.rep_max}+ reps on every set at ${fmt(top)} kg. Add ${fmt(s.increment_kg)} kg and work back up the rep range.`,
       note,
     }
@@ -87,7 +87,7 @@ export function recommend(history: Session[], s: Settings, now = new Date()): Re
   if (minReps >= s.rep_max) {
     return {
       kind: 'repeat', weight: top, reps: s.rep_max, sets,
-      headline: `Own it: ${fmt(top)} kg × ${s.rep_max}`,
+      headline: `Own it: ${load(top)} × ${s.rep_max}`,
       reason: `You hit the top of the range but it was a grind (RPE ${avgRpe?.toFixed(1)}). Repeat it and make it look easy before adding weight.`,
       note,
     }
@@ -101,14 +101,14 @@ export function recommend(history: Session[], s: Settings, now = new Date()): Re
       const w = roundTo(top * 0.9, step)
       return {
         kind: 'deload', weight: w, reps: s.rep_max, sets,
-        headline: `Deload: ${fmt(w)} kg × ${s.rep_max}`,
+        headline: `Deload: ${load(w)} × ${s.rep_max}`,
         reason: `Two sessions in a row under ${s.rep_min} reps at ${fmt(top)} kg. Drop ~10%, rebuild momentum, and you'll pass it next cycle.`,
         note,
       }
     }
     return {
       kind: 'repeat', weight: top, reps: s.rep_min, sets,
-      headline: `Repeat: ${fmt(top)} kg × ${s.rep_min}`,
+      headline: `Repeat: ${load(top)} × ${s.rep_min}`,
       reason: `Last time a set fell short of ${s.rep_min} reps. Same weight, rest a bit longer, and hit ${s.rep_min}+ on every set.`,
       note,
     }
@@ -117,7 +117,7 @@ export function recommend(history: Session[], s: Settings, now = new Date()): Re
   const target = Math.min(s.rep_max, minReps + 1)
   return {
     kind: 'push', weight: top, reps: target, sets,
-    headline: `Beat last time: ${fmt(top)} kg × ${target}`,
+    headline: `Beat last time: ${load(top)} × ${target}`,
     reason: `Same weight, one more rep on every set. Hit ${s.rep_max} on all sets and the weight goes up.`,
     note,
   }
@@ -132,6 +132,9 @@ function stallNote(history: Session[]): string | undefined {
 }
 
 export const fmt = (n: number) => (Math.round(n * 100) / 100).toString()
+
+/** "Bodyweight" for unloaded bodyweight sets, otherwise "82.5 kg". */
+export const load = (w: number) => (w > 0 ? `${fmt(w)} kg` : 'Bodyweight')
 
 /* ---------------- Warm-up generator & plate calculator ---------------- */
 export function warmupSets(workWeight: number, bar = 20): { weight: number; reps: number }[] {

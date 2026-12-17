@@ -40,9 +40,10 @@ export default function TabBar() {
                 {t.label}
               </NavLink>
             ) : (
-              <button key={i} aria-label="Start workout" onClick={() => nav(active ? '/workout' : '/?start=1')}
-                className="press -mt-5 mb-1 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-lg shadow-accent/20">
-                <Plus size={28} strokeWidth={2.75} />
+              <button key={i} aria-label={active ? 'Back to workout' : 'Start workout'} onClick={() => nav(active ? '/workout' : '/?start=1')}
+                className="press -mt-5 flex w-16 flex-col items-center gap-0.5 pb-1 text-[10px] font-semibold text-accent">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-lg shadow-accent/20">{active ? <Timer size={26} strokeWidth={2.5} /> : <Plus size={28} strokeWidth={2.75} />}</span>
+                {active ? 'Workout' : 'Start'}
               </button>
             ),
           )}

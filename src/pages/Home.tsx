@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Flame, Trophy, Target, ChevronRight, CloudOff, Sparkles, CircleHelp, X, BookOpen } from 'lucide-react'
+import { Flame, Trophy, Target, ChevronRight, CloudOff, Sparkles, CircleHelp, X, BookOpen, Play, ClipboardList } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { Avatar, Card, Ring, SectionTitle, Screen, Bar, Pill } from '../components/ui'
 import StartSheet from '../components/StartSheet'
@@ -80,7 +80,10 @@ export default function Home() {
         </div>
       </Card>
 
-      <button onClick={() => setStartOpen(true)} className="press mt-3 flex h-14 w-full items-center justify-center rounded-full bg-accent text-[17px] font-bold text-accent-ink">Start workout</button>
+      <div className="mt-3 flex gap-2">
+        <button onClick={() => setStartOpen(true)} className="press flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-bold text-accent-ink"><Play size={18} fill="currentColor" />Start workout</button>
+        <button onClick={() => nav('/templates')} className="press flex h-14 items-center justify-center gap-2 rounded-full bg-surface-2 px-5 text-[15px] font-semibold"><ClipboardList size={18} className="text-accent" />Templates</button>
+      </div>
 
       {/* Smart targets */}
       <SectionTitle action={<button onClick={() => nav('/guide?s=targets')} className="flex items-center gap-1 text-[12px] text-accent"><Sparkles size={13} />How targets work</button>}>Next session</SectionTitle>

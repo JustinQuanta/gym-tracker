@@ -12,14 +12,14 @@ export default function RoutineEditor() {
   const { routines, exById, refresh, me } = useStore()
   const nav = useNavigate()
   const existing = routines.find((r) => r.id === id && r.user_id === me!.id)
-  const [name, setName] = useState(existing?.name ?? 'New routine')
+  const [name, setName] = useState(existing?.name ?? 'New template')
   const [items, setItems] = useState<RoutineItem[]>(existing?.items ?? [])
   const [picker, setPicker] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
     setBusy(true)
-    const row = { name: name.trim() || 'Routine', items, updated_at: new Date().toISOString() }
+    const row = { name: name.trim() || 'Template', items, updated_at: new Date().toISOString() }
     const { error } = existing
       ? await supabase.from('routines').update(row).eq('id', existing.id)
       : await supabase.from('routines').insert({ ...row, position: routines.length })
@@ -28,15 +28,16 @@ export default function RoutineEditor() {
     await refresh(); nav(-1)
   }
   const del = async () => {
-    if (!existing || !confirm('Delete this routine?')) return
+    if (!existing || !confirm('Delete this template? Past workouts stay in your history.')) return
     await supabase.from('routines').delete().eq('id', existing.id)
     await refresh(); nav(-1)
   }
   const set = (_i: number, fn: (x: RoutineItem[]) => void) => setItems((xs) => { const c = structuredClone(xs); fn(c); return c })
 
   return (
-    <Screen title={existing ? 'Edit routine' : 'New routine'} back large={false} right={<Button size="sm" onClick={save} disabled={busy}>Save</Button>}>
-      <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 text-[20px] font-bold" />
+    <Screen title={existing ? 'Edit template' : 'New template'} back large={false} right={<Button size="sm" onClick={save} disabled={busy}>Save</Button>}>
+      <Input value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} aria-label="Template name" className="mt-2 text-[20px] font-bold" />
+      <div className="mt-2 px-1 text-[12px] text-dim">Planning only. No clock runs here. Weights and reps are filled in from your smart targets when you start.</div>
       <div className="mt-4 space-y-2">
         {items.map((it, i) => (
           <Card key={`${it.exercise_id}-${i}`} className="flex items-center gap-3 py-3">
@@ -53,7 +54,7 @@ export default function RoutineEditor() {
         ))}
       </div>
       <Button variant="secondary" block size="lg" className="mt-4" onClick={() => setPicker(true)}><Plus size={18} />Add exercises</Button>
-      {existing && <Button variant="danger" block className="mt-8" onClick={del}><Trash2 size={16} />Delete routine</Button>}
+      {existing && <Button variant="danger" block className="mt-8" onClick={del}><Trash2 size={16} />Delete template</Button>}
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={(ids) => setItems((x) => [...x, ...ids.map((id) => ({ exercise_id: id, sets: 3 }))])} />
     </Screen>
   )

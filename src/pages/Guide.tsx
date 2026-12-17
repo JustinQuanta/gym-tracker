@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Smartphone, Dumbbell, Sparkles, LineChart, Users, Target, Bell, KeyRound, ChevronDown, Check, MoreHorizontal, Crown, AlarmClock,
+  Smartphone, Dumbbell, Sparkles, LineChart, Users, Target, Bell, KeyRound, ChevronDown, Check, MoreHorizontal, Crown, AlarmClock, ClipboardList,
 } from 'lucide-react'
 import { Button, Screen } from '../components/ui'
 import { cx } from '../lib/util'
@@ -37,11 +37,27 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    id: 'templates', icon: ClipboardList, title: 'Templates', sub: 'Plan your workouts. No clock running',
+    body: (
+      <>
+        <p>A template is a saved plan: which exercises, in what order, and how many sets. Set them up <B>before</B> the gym, so the workout clock only measures the actual workout.</p>
+        <Steps items={[
+          <>On Home, tap <B>Templates</B>.</>,
+          <>Tap <B>New</B> and add exercises, or <B>Add</B> a suggested one (Big 3 Day, Upper Body, Lower Body) and change it. You can also <B>Copy</B> a crew mate's template.</>,
+          <>Use <B>−/+</B> for the number of sets and <B>↑</B> to reorder. Tap <B>Save</B>.</>,
+        ]} />
+        <p className="mt-2">You can make as many templates as you like. Weights and reps aren't stored in the template. They're filled in from your smart targets each time you start.</p>
+        <Tip>Finished a good session without a template? Open it in <B>History</B> and tap <B>Save as template</B>.</Tip>
+      </>
+    ),
+    go: { label: 'Open Templates', to: '/templates' },
+  },
+  {
     id: 'log', icon: Dumbbell, title: 'Log a workout', sub: 'Sets, reps, rest timer, PRs',
     body: (
       <>
         <Steps items={[
-          <>Tap <B>Start workout</B> on Home. Pick a template (like <B>Big 3 Day</B>), one of your routines, or an empty workout.</>,
+          <>Tap <B>Start workout</B> on Home (or the <B>+ Start</B> button at the bottom). Pick one of your templates to see a preview, then tap <B>Start workout</B>. Or pick <B>Empty workout</B>. The clock starts at that moment.</>,
           <>Enter weight and reps for each set. The grey numbers are what you did last time.</>,
           <>Tap <Check size={14} className="inline text-accent" strokeWidth={3} /> when a set is done. A 🏆 pops up if it's a new record.</>,
           <>Tap a <B>set number</B> to mark it as warm-up, drop set or failure, or to add RPE (how hard it felt).</>,
@@ -56,6 +72,7 @@ const SECTIONS: Section[] = [
           <li><B>"Rested 2:41"</B> appears between completed sets, and the finish screen shows your average.</li>
           <li>Tap the <AlarmClock size={13} className="inline" /> button at the top to start a timer by hand, or turn off auto-start.</li>
         </ul>
+        <Tip>Started too early? Tap the clock at the top of the workout to restart it from now. Your logged sets are kept.</Tip>
         <Tip>No signal at the gym? Keep logging. The workout is saved on your phone and uploads when you're back online. If you close the app mid-workout, it picks up where you left off.</Tip>
       </>
     ),

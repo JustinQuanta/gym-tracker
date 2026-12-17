@@ -5,6 +5,7 @@ import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { Button, Card, Field, Input, Screen, SectionTitle, Segmented } from '../components/ui'
 import CrewSetup from '../components/CrewSetup'
+import { TimeField } from '../components/Pickers'
 import { disablePush, enablePush, pushState, sendTestPush, type PushState } from '../lib/push'
 import { cx, DAYS, isIOS, isStandalone } from '../lib/util'
 import type { Sex } from '../lib/types'
@@ -52,17 +53,17 @@ export default function Settings() {
       <SectionTitle>Profile</SectionTitle>
       <Card className="space-y-4">
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && updateProfile({ display_name: name.trim() })} /></Field>
-        <Field label="Sex (for strength standards)">
+        <Field group label="Sex (for strength standards)">
           <Segmented value={me!.sex ?? 'male'} onChange={(v: Sex) => updateProfile({ sex: v })} options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Bodyweight (kg)"><Input type="number" inputMode="decimal" value={bw} onChange={(e) => setBw(e.target.value)} onBlur={() => parseFloat(bw) && updateProfile({ bodyweight_kg: parseFloat(bw) })} /></Field>
           <Field label="Birth year"><Input type="number" inputMode="numeric" value={birth} onChange={(e) => setBirth(e.target.value)} onBlur={() => updateProfile({ birth_year: birth ? parseInt(birth) : null })} /></Field>
         </div>
-        <Field label="Colour">
+        <Field group label="Colour">
           <div className="flex gap-3">{COLORS.map((c) => <button key={c} onClick={() => updateProfile({ color: c })} className={cx('h-8 w-8 rounded-full', me!.color === c && 'ring-2 ring-white ring-offset-2 ring-offset-surface')} style={{ background: c }} />)}</div>
         </Field>
-        <Field label="Weekly goal (sessions)">
+        <Field group label="Weekly goal (sessions)">
           <Segmented value={me!.weekly_goal} onChange={(v) => updateProfile({ weekly_goal: v })} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} />
         </Field>
       </Card>
@@ -84,7 +85,7 @@ export default function Settings() {
             </div>
             {push === 'on' && (
               <>
-                <Field label="Gym days">
+                <Field group label="Gym days">
                   <div className="grid grid-cols-7 gap-1.5">
                     {DAYS.map((d, i) => {
                       const on = me!.reminder_days.includes(i)
@@ -93,8 +94,8 @@ export default function Settings() {
                     })}
                   </div>
                 </Field>
-                <Field label="Reminder time" hint={`Time zone: ${me!.timezone}`}>
-                  <Input type="time" value={me!.reminder_time.slice(0, 5)} onChange={(e) => updateProfile({ reminder_time: e.target.value, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })} />
+                <Field group label="Reminder time" hint={`Time zone: ${me!.timezone}`}>
+                  <TimeField title="Reminder time" value={me!.reminder_time.slice(0, 5)} onChange={(v) => updateProfile({ reminder_time: v, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })} />
                 </Field>
                 <Button variant="secondary" size="sm" onClick={() => sendTestPush().then(() => alert('Test sent. It should arrive in a few seconds.')).catch((e) => setPushErr(e.message))}>Send test notification</Button>
               </>

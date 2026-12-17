@@ -36,14 +36,14 @@ export default function Onboarding() {
           <p className="mt-1 text-[15px] text-muted">Used to compare your lifts with strength standards for your size, sex and age.</p>
           <div className="mt-6 space-y-4">
             <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field label="Sex (for strength standards)">
+            <Field group label="Sex (for strength standards)">
               <Segmented value={sex} onChange={setSex} options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Bodyweight (kg)"><Input inputMode="decimal" type="number" value={bw} onChange={(e) => setBw(e.target.value)} placeholder="80" /></Field>
               <Field label="Birth year"><Input inputMode="numeric" type="number" value={birth} onChange={(e) => setBirth(e.target.value)} placeholder="1995" /></Field>
             </div>
-            <Field label="Your colour">
+            <Field group label="Your colour">
               <div className="flex gap-3">
                 {COLORS.map((c) => (
                   <button key={c} onClick={() => setColor(c)} className={cx('h-9 w-9 rounded-full', color === c && 'ring-2 ring-white ring-offset-2 ring-offset-bg')} style={{ background: c }} />

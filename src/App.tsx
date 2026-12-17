@@ -15,6 +15,7 @@ import Goals from './pages/Goals'
 import Settings from './pages/Settings'
 import RoutineEditor from './pages/RoutineEditor'
 import ResetPassword from './pages/ResetPassword'
+import Templates from './pages/Templates'
 import Guide from './pages/Guide'
 
 export default function App() {
@@ -26,7 +27,7 @@ export default function App() {
   if (recovering) return <ResetPassword />
   if (!me) return <Splash />
   if (!me.sex || !me.bodyweight_kg) return <Onboarding />
-  const hideTabs = loc.pathname.startsWith('/workout') || loc.pathname.startsWith('/routines/')
+  const hideTabs = loc.pathname.startsWith('/workout') || loc.pathname.startsWith('/routines/') || loc.pathname.startsWith('/templates/')
   return (
     <>
       <Routes>
@@ -40,6 +41,8 @@ export default function App() {
         <Route path="/goals" element={<Goals />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/guide" element={<Guide />} />
+        <Route path="/templates" element={<Templates />} />
+        <Route path="/templates/:id" element={<RoutineEditor />} />
         <Route path="/routines/:id" element={<RoutineEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
