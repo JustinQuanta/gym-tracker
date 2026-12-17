@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Target, Trophy, Plus, Trash2, Sparkles, CalendarClock } from 'lucide-react'
+import { Target, Trophy, Plus, Trash2, Sparkles, CalendarClock, ChevronRight } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { Bar, Button, Card, Empty, Field, Input, Pill, Screen, SectionTitle, Segmented, Sheet } from '../components/ui'
-import { bestE1rm, exerciseHistory, e1rmTrendPerWeek } from '../lib/stats'
+import { bestE1rm } from '../lib/stats'
+import ExercisePicker from '../components/ExercisePicker'
+import { fmtGoalValue, goalCurrent, goalKindFor, goalMetricLabel, goalProgress, goalTitle, repUnit } from '../lib/goals'
 import { ageFromBirthYear, standardFor } from '../lib/strength'
 import { supabase } from '../lib/supabase'
 import { kg, cx } from '../lib/util'
@@ -56,20 +58,8 @@ export default function Goals() {
 function useGoalProgress() {
   const { workouts, exById } = useStore()
   return (g: Goal, owner: Profile) => {
-    const ws = workouts.filter((w) => w.user_id === owner.id)
-    const ex = g.exercise_id ? exById[g.exercise_id] : null
-    const current = g.kind === 'e1rm' && ex ? bestE1rm(ws, ex.id) : Number(owner.bodyweight_kg ?? 0)
-    const start = Number(g.start_kg ?? current)
-    const target = Number(g.target_kg)
-    const span = target - start
-    const pct = span === 0 ? 1 : (current - start) / span
-    const reached = g.kind === 'e1rm' ? current >= target : (span <= 0 ? current <= target : current >= target)
-    let eta: Date | null = null
-    if (g.kind === 'e1rm' && ex && !reached) {
-      const rate = e1rmTrendPerWeek(exerciseHistory(ws, ex.id))
-      if (rate && rate > 0.05) eta = new Date(Date.now() + ((target - current) / rate) * 7 * 864e5)
-    }
-    return { ex, current, start, target, pct: Math.max(0, Math.min(1, pct)), reached, eta }
+    const ex = g.exercise_id ? exById[g.exercise_id] ?? null : null
+    return { ex, ...goalProgress(g, workouts.filter((w) => w.user_id === owner.id), ex, owner.bodyweight_kg) }
   }
 }
 
@@ -83,17 +73,17 @@ function GoalCard({ g, owner, readonly }: { g: Goal; owner: Profile; readonly?: 
       <div className="flex items-start gap-3">
         <div className={cx('rounded-xl p-2', g.achieved_at ? 'bg-gold/15 text-gold' : 'bg-accent/15 text-accent')}>{g.achieved_at ? <Trophy size={18} /> : <Target size={18} />}</div>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">{g.kind === 'e1rm' ? `${p.ex?.name.replace(/ \(.*\)/, '')} ${kg(p.target)} kg` : `Bodyweight ${kg(p.target)} kg`}</div>
-          <div className="text-[12px] text-muted">{g.kind === 'e1rm' ? 'Estimated 1RM' : 'Bodyweight'}{g.deadline ? ` · by ${new Date(g.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
+          <div className="font-semibold">{goalTitle(g, p.ex)}</div>
+          <div className="text-[12px] text-muted">{goalMetricLabel(g.kind, p.ex)}{g.deadline ? ` · by ${new Date(g.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
         </div>
         {!readonly && <button onClick={del} className="p-1 text-dim" aria-label="Delete goal"><Trash2 size={16} /></button>}
       </div>
       <div className="mt-3"><Bar value={p.pct} max={1} color={readonly ? owner.color : undefined} /></div>
       <div className="num mt-1.5 flex justify-between text-[12px] text-muted">
-        <span>Now {kg(p.current)} kg</span>
+        <span>Now {fmtGoalValue(g.kind, p.current, p.ex)}</span>
         <span>{Math.round(p.pct * 100)}%</span>
       </div>
-      {!g.achieved_at && g.kind === 'e1rm' && (
+      {!g.achieved_at && g.kind !== 'bodyweight' && (
         <div className={cx('mt-2 flex items-center gap-1.5 text-[12px]', late ? 'text-gold' : 'text-muted')}>
           <CalendarClock size={13} />
           {p.eta ? `At your current pace: ${p.eta.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}${late ? ' (behind your deadline)' : ''}` : 'Log a few more sessions to see a projected date.'}
@@ -135,36 +125,44 @@ function Suggestions({ onPick }: { onPick: (exerciseId: string, target: number) 
   )
 }
 
+type Mode = 'lift' | 'bodyweight'
+
 function AddGoal({ initial, onClose }: { initial: { exercise_id: string | null; target: string; kind: Goal['kind'] }; onClose: () => void }) {
-  const { exercises, myWorkouts, me, refresh } = useStore()
-  const [kind, setKind] = useState<Goal['kind']>(initial.kind)
+  const { exercises, exById, myWorkouts, me, refresh } = useStore()
+  const [mode, setMode] = useState<Mode>(initial.kind === 'bodyweight' ? 'bodyweight' : 'lift')
   const [exId, setExId] = useState(initial.exercise_id ?? exercises.find((e) => e.big3 === 'bench')?.id ?? '')
+  const [picking, setPicking] = useState(false)
   const [target, setTarget] = useState(initial.target)
   const [deadline, setDeadline] = useState('')
-  const used = exercises.filter((e) => e.big3 || myWorkouts.some((w) => w.workout_sets.some((s) => s.exercise_id === e.id)))
-  const current = kind === 'e1rm' ? bestE1rm(myWorkouts, exId) : Number(me!.bodyweight_kg ?? 0)
+  const ex = exById[exId] ?? null
+  const kind: Goal['kind'] = mode === 'bodyweight' ? 'bodyweight' : goalKindFor(ex)
+  const current = goalCurrent(kind, myWorkouts, ex, me!.bodyweight_kg)
   const save = async () => {
-    const { error } = await supabase.from('goals').insert({ kind, exercise_id: kind === 'e1rm' ? exId : null, target_kg: parseFloat(target), start_kg: current || 0, deadline: deadline || null })
+    const { error } = await supabase.from('goals').insert({ kind, exercise_id: kind === 'bodyweight' ? null : exId, target_kg: parseFloat(target), start_kg: current || 0, deadline: deadline || null })
     if (error) return alert(error.message)
     await refresh(); onClose()
   }
+  const label = kind === 'bodyweight' ? 'Target bodyweight (kg)' : kind === 'reps' ? (repUnit(ex) === 'sec' ? 'Target hold (seconds)' : 'Target reps in one set') : 'Target estimated 1RM (kg)'
   return (
     <Sheet open onClose={onClose} title="New goal">
       <div className="space-y-4">
-        <Segmented value={kind} onChange={setKind} options={[{ value: 'e1rm', label: 'Lift' }, { value: 'bodyweight', label: 'Bodyweight' }]} />
-        {kind === 'e1rm' && (
+        <Segmented value={mode} onChange={setMode} options={[{ value: 'lift', label: 'Exercise' }, { value: 'bodyweight', label: 'Bodyweight' }]} />
+        {mode === 'lift' && (
           <Field label="Exercise">
-            <select value={exId} onChange={(e) => setExId(e.target.value)} className="h-12 w-full rounded-2xl bg-surface-2 px-4 text-[16px] outline-none">
-              {used.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
+            <button type="button" onClick={() => setPicking(true)} className="press flex h-12 w-full items-center gap-2 rounded-2xl bg-surface-2 px-4 text-left text-[16px]">
+              <span className="min-w-0 flex-1 truncate">{ex ? ex.name : 'Choose an exercise'}</span>
+              {ex && <span className="shrink-0 text-[12px] capitalize text-muted">{ex.muscle_group}</span>}
+              <ChevronRight size={18} className="shrink-0 text-dim" />
+            </button>
           </Field>
         )}
-        <Field label={kind === 'e1rm' ? 'Target estimated 1RM (kg)' : 'Target bodyweight (kg)'} hint={current ? `Current: ${kg(current, 1)} kg` : undefined}>
-          <Input type="number" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="100" />
+        <Field label={label} hint={kind === 'reps' ? (current ? `Best so far: ${fmtGoalValue(kind, current, ex)}` : `Tracks your best single set of ${ex?.name.replace(/ \(.*\)/, '')}.`) : kind === 'e1rm' && !current ? 'Estimated from your best set, so you never need to test a true max.' : current ? `Current: ${kg(current, 1)} kg` : undefined}>
+          <Input type="number" inputMode={kind === 'reps' ? 'numeric' : 'decimal'} value={target} onChange={(e) => setTarget(e.target.value)} placeholder={kind === 'reps' ? '15' : '100'} />
         </Field>
         <Field label="Deadline (optional)"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
-        <Button size="lg" block disabled={!parseFloat(target) || (kind === 'e1rm' && !exId)} onClick={save}>Create goal</Button>
+        <Button size="lg" block disabled={!parseFloat(target) || (mode === 'lift' && !exId)} onClick={save}>Create goal</Button>
       </div>
+      <ExercisePicker open={picking} multi={false} title="Choose exercise" onClose={() => setPicking(false)} onPick={([id]) => { if (id !== exId) setTarget(''); setExId(id) }} />
     </Sheet>
   )
 }

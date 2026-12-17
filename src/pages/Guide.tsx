@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Smartphone, Dumbbell, Sparkles, LineChart, Users, Target, Bell, KeyRound, ChevronDown, Check, MoreHorizontal, Crown,
+  Smartphone, Dumbbell, Sparkles, LineChart, Users, Target, Bell, KeyRound, ChevronDown, Check, MoreHorizontal, Crown, AlarmClock,
 } from 'lucide-react'
 import { Button, Screen } from '../components/ui'
 import { cx } from '../lib/util'
@@ -43,11 +43,19 @@ const SECTIONS: Section[] = [
         <Steps items={[
           <>Tap <B>Start workout</B> on Home. Pick a template (like <B>Big 3 Day</B>), one of your routines, or an empty workout.</>,
           <>Enter weight and reps for each set. The grey numbers are what you did last time.</>,
-          <>Tap <Check size={14} className="inline text-accent" strokeWidth={3} /> when a set is done. The rest timer starts, and a 🏆 pops up if it's a new record.</>,
+          <>Tap <Check size={14} className="inline text-accent" strokeWidth={3} /> when a set is done. A 🏆 pops up if it's a new record.</>,
           <>Tap a <B>set number</B> to mark it as warm-up, drop set or failure, or to add RPE (how hard it felt).</>,
           <>Tap <MoreHorizontal size={14} className="inline" /> next to an exercise for <B>warm-up sets</B>, the <B>plate calculator</B>, its history, or to reorder or remove it.</>,
           <>Tap <B>Finish</B>, add today's bodyweight if you weighed in, and save.</>,
         ]} />
+        <div className="mb-1 mt-4 flex items-center gap-1.5 font-semibold text-ink"><AlarmClock size={15} className="text-accent" />Rest timer</div>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Ticking a set starts that exercise's rest (3:00 for the Big 3) and shows your <B>next set</B>.</li>
+          <li><B>−15 / +15</B> adjust it. Tap <B>Save … for [exercise]</B> to make that your rest for the exercise from now on.</li>
+          <li>When rest is up it beeps, turns gold and keeps counting, so you can see if you're over.</li>
+          <li><B>"Rested 2:41"</B> appears between completed sets, and the finish screen shows your average.</li>
+          <li>Tap the <AlarmClock size={13} className="inline" /> button at the top to start a timer by hand, or turn off auto-start.</li>
+        </ul>
         <Tip>No signal at the gym? Keep logging. The workout is saved on your phone and uploads when you're back online. If you close the app mid-workout, it picks up where you left off.</Tip>
       </>
     ),
@@ -103,7 +111,11 @@ const SECTIONS: Section[] = [
     id: 'goals', icon: Target, title: 'Goals', sub: 'Set a target and track it',
     body: (
       <>
-        <p>Open <B>Goals</B> from Home. Set a target 1RM for any lift, or a target bodyweight, with an optional deadline.</p>
+        <p>Open <B>Goals</B> from Home and tap <B>New</B>. Pick <B>any exercise</B> from the full library (search or filter by muscle group), or set a bodyweight target, with an optional deadline.</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Weighted exercises: a target <B>estimated 1RM</B> (e.g. 100 kg bench).</li>
+          <li>Bodyweight exercises (pull-ups, dips, push-ups…): a target <B>reps in one set</B>. Plank goals are in seconds.</li>
+        </ul>
         <p className="mt-2">IronPair suggests a realistic next target (your next strength tier), shows a progress bar, and estimates when you'll get there from your recent trend. Your crew can see your goals and you can see theirs.</p>
       </>
     ),

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
-import { Check, MoreHorizontal, Plus, Sparkles, Trophy, Trash2, Calculator, Flame, Timer, ChevronDown, ArrowUp, ArrowDown, Info } from 'lucide-react'
+import { Check, MoreHorizontal, Plus, Sparkles, Trophy, Trash2, Calculator, Flame, Timer, ChevronDown, ArrowUp, ArrowDown, Info, AlarmClock } from 'lucide-react'
 import { useStore, useActiveWorkout, draftToPayload } from '../lib/store'
 import { Button, Field, Input, Sheet } from '../components/ui'
 import ExercisePicker from '../components/ExercisePicker'
-import { PlateCalculator, RestTimerBar, restTimer, primeAudio } from '../components/Tools'
-import { draftExercise, blankSet } from '../lib/workout'
+import { PlateCalculator, RestTimerBar, RestTimerSheet, restTimer, primeAudio } from '../components/Tools'
+import { draftExercise, blankSet, restGaps, averageRest, nextSet } from '../lib/workout'
 import { exerciseHistory, previousSets } from '../lib/stats'
 import { recommend, settingsFor, warmupSets, fmt } from '../lib/progression'
 import { e1rm } from '../lib/strength'
@@ -22,9 +22,23 @@ export default function ActiveWorkout() {
   const [picker, setPicker] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [timerSheet, setTimerSheet] = useState(false)
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i) }, [])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t) }, [toast])
+
+  // Keep the screen on during a live workout so the rest timer keeps running and can beep.
+  const live = !!draft && !draft.editing
+  useEffect(() => {
+    if (!live || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | null = null
+    let gone = false
+    const acquire = async () => { try { if (document.visibilityState === 'visible' && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null }) } } catch { /* denied or unsupported */ } }
+    const onVis = () => { if (!gone) acquire() }
+    acquire()
+    document.addEventListener('visibilitychange', onVis)
+    return () => { gone = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}) }
+  }, [live])
 
   const history = useMemo(() => myWorkouts.filter((w) => w.id !== draft?.id), [myWorkouts, draft?.id])
   const leaving = useRef(false) // set when we finish/discard, so clearing the draft doesn't bounce us home
@@ -37,21 +51,34 @@ export default function ActiveWorkout() {
   const doneSets = draft.exercises.flatMap((e) => e.sets.filter((s) => s.done))
   const volume = draft.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done && s.set_type !== 'warmup').reduce((b, s) => b + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0), 0), 0)
   const elapsed = (Date.now() - +new Date(draft.started_at)) / 1000
+  const gaps = restGaps(draft)
 
   const onSetDone = (ei: number, si: number) => {
     primeAudio()
     const ex = draft.exercises[ei]
     const s = ex.sets[si]
     const willBeDone = !s.done
-    mut((d) => {
-      const set = d.exercises[ei].sets[si]
-      set.done = willBeDone
-      if (willBeDone && !set.reps) set.reps = '0'
-    })
+    const d = structuredClone(draft)
+    const set = d.exercises[ei].sets[si]
+    set.done = willBeDone
+    if (willBeDone) { set.doneAt = Date.now(); if (!set.reps) set.reps = '0' } else delete set.doneAt
+    setDraft(d)
     if (!willBeDone) return
     haptic(15)
     const exercise = exById[ex.exercise_id]
-    restTimer.start(settingsFor(exercise, me!.exercise_prefs?.[exercise.id]).rest_sec)
+    if (restTimer.auto) {
+      const rest = settingsFor(exercise, me!.exercise_prefs?.[exercise.id]).rest_sec
+      const n = nextSet(d, ei, si)
+      let next: string | undefined
+      if (n) {
+        const nx = d.exercises[n.ei], ns = nx.sets[n.si]
+        const working = nx.sets.filter((x) => x.set_type !== 'warmup')
+        const which = ns.set_type === 'warmup' ? 'warm-up' : `set ${working.indexOf(ns) + 1} of ${working.length}`
+        const load = ns.weight || ns.reps ? ` · ${ns.weight || 0} kg × ${ns.reps || '?'}` : ''
+        next = `${exById[nx.exercise_id]?.name.replace(/ \(.*\)/, '') ?? 'Next'} · ${which}${load}`
+      }
+      if (rest > 0) restTimer.start(rest, { exerciseId: exercise.id, base: rest, next })
+    }
     // PR check against all previous sessions and earlier sets today
     if (s.set_type !== 'warmup') {
       const val = e1rm(parseFloat(s.weight) || 0, parseInt(s.reps) || 0)
@@ -88,6 +115,7 @@ export default function ActiveWorkout() {
           <div className="flex-1 text-center">
             {!draft.editing && <div className="num flex items-center justify-center gap-1.5 text-[15px] font-semibold"><Timer size={15} className="text-accent" />{clock(elapsed)}</div>}
           </div>
+          {!draft.editing && <button onClick={() => setTimerSheet(true)} aria-label="Rest timer" className="press rounded-full bg-surface-2 p-2 text-accent"><AlarmClock size={18} /></button>}
           <Button size="sm" onClick={() => setFinishing(true)} disabled={!doneSets.length}>{draft.editing ? 'Save' : 'Finish'}</Button>
         </div>
       </header>
@@ -103,7 +131,7 @@ export default function ActiveWorkout() {
         )}
 
         {draft.exercises.map((ex, ei) => (
-          <ExerciseBlock key={ex.key} ex={ex} ei={ei} draft={draft} mut={mut} onSetDone={onSetDone} history={history} allWorkouts={workouts} />
+          <ExerciseBlock key={ex.key} ex={ex} ei={ei} draft={draft} mut={mut} onSetDone={onSetDone} history={history} allWorkouts={workouts} gaps={gaps} />
         ))}
 
         <Button variant="secondary" block size="lg" className="mt-6" onClick={() => setPicker(true)}><Plus size={20} />Add exercise</Button>
@@ -111,6 +139,7 @@ export default function ActiveWorkout() {
 
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={addExercises} />
       <RestTimerBar />
+      <RestTimerSheet open={timerSheet} onClose={() => setTimerSheet(false)} />
       {toast && (
         <div className="animate-pop fixed inset-x-4 top-[calc(max(env(safe-area-inset-top),12px)+56px)] z-50 flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 font-semibold text-accent-ink shadow-2xl">
           <Trophy size={22} />{toast}
@@ -121,9 +150,9 @@ export default function ActiveWorkout() {
   )
 }
 
-function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts }: {
+function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, gaps }: {
   ex: DraftExercise; ei: number; draft: DraftWorkout; mut: (fn: (d: DraftWorkout) => void) => void
-  onSetDone: (ei: number, si: number) => void; history: ReturnType<typeof useStore>['myWorkouts']; allWorkouts: ReturnType<typeof useStore>['workouts']
+  onSetDone: (ei: number, si: number) => void; history: ReturnType<typeof useStore>['myWorkouts']; allWorkouts: ReturnType<typeof useStore>['workouts']; gaps: Record<string, number>
 }) {
   const { exById, me, buddies } = useStore()
   const exercise = exById[ex.exercise_id]
@@ -177,8 +206,15 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts }: 
       {ex.sets.map((s, si) => {
         const label = s.set_type === 'normal' ? String(++workingIdx) : TYPE_LABEL[s.set_type]
         const p = s.set_type !== 'warmup' ? prev[workingIdx - 1] : undefined
+        const gap = s.done ? gaps[s.key] : undefined
         return (
-          <div key={s.key} className={cx('mt-1 grid grid-cols-[36px_1fr_72px_64px_44px] items-center gap-x-2 rounded-xl px-1 py-1 transition-colors', s.done && 'bg-ok/10')}>
+          <div key={s.key}>
+          {gap !== undefined && (
+            <div className="mt-1 flex items-center gap-2 px-1 text-[11px] text-dim" aria-label={`Rested ${clock(gap)}`}>
+              <div className="h-px flex-1 bg-line" /><span className="num flex items-center gap-1"><Timer size={11} />rested {clock(gap)}</span><div className="h-px flex-1 bg-line" />
+            </div>
+          )}
+          <div className={cx('mt-1 grid grid-cols-[36px_1fr_72px_64px_44px] items-center gap-x-2 rounded-xl px-1 py-1 transition-colors', s.done && 'bg-ok/10')}>
             <button onClick={() => setSetMenuIdx(si)} className={cx('h-9 rounded-lg bg-surface-2 text-[14px] font-bold', TYPE_COLOR[s.set_type])}>{label}</button>
             <button className="num truncate text-left text-[14px] text-muted"
               onClick={() => p && mut((d) => { d.exercises[ei].sets[si].weight = fmt(Number(p.weight_kg)); d.exercises[ei].sets[si].reps = String(p.reps) })}>
@@ -194,6 +230,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts }: 
               className={cx('press flex h-9 items-center justify-center rounded-lg', s.done ? 'bg-ok text-accent-ink' : 'bg-surface-2 text-dim')}>
               <Check size={20} strokeWidth={3} />
             </button>
+          </div>
           </div>
         )
       })}
@@ -256,12 +293,14 @@ function FinishSheet({ open, onClose, draft, mut, onSave, volume, elapsed }: { o
   const [busy, setBusy] = useState(false)
   const done = draft.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)
   const undone = draft.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done).length, 0)
+  const avgRest = draft.editing ? null : averageRest(draft)
   return (
     <Sheet open={open} onClose={onClose} title={draft.editing ? 'Save changes' : 'Finish workout'}>
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-2 gap-2 text-center">
         {!draft.editing && <Stat label="Duration" value={clock(elapsed)} />}
         <Stat label="Sets" value={String(done)} />
         <Stat label="Volume" value={tonnes(volume)} />
+        {avgRest !== null && <Stat label="Avg rest" value={clock(avgRest)} />}
       </div>
       {undone > 0 && <div className="mt-3 rounded-2xl bg-gold/10 px-4 py-3 text-[13px] text-gold">{undone} set{undone > 1 ? 's' : ''} not ticked will be left out. Tick them first if you did them.</div>}
       <div className="mt-4 space-y-4">

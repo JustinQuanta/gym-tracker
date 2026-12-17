@@ -9,7 +9,7 @@ import type { Exercise } from '../lib/types'
 const GROUPS = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Glutes', 'Core', 'Full Body']
 const EQUIP: Exercise['equipment'][] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'other']
 
-export default function ExercisePicker({ open, onClose, onPick, multi = true }: { open: boolean; onClose: () => void; onPick: (ids: string[]) => void; multi?: boolean }) {
+export default function ExercisePicker({ open, onClose, onPick, multi = true, title = 'Add exercise' }: { open: boolean; onClose: () => void; onPick: (ids: string[]) => void; multi?: boolean; title?: string }) {
   const { exercises, myWorkouts, refresh, me } = useStore()
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('All')
@@ -34,7 +34,7 @@ export default function ExercisePicker({ open, onClose, onPick, multi = true }: 
   const close = () => { setSel([]); setQ(''); onClose() }
 
   return (
-    <Sheet open={open} onClose={close} title="Add exercise" full>
+    <Sheet open={open} onClose={close} title={title} full>
       <div className="sticky top-0 z-10 -mx-5 bg-surface px-5 pb-2">
         <div className="relative">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-dim" />

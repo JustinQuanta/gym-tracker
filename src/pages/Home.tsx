@@ -9,6 +9,7 @@ import { exerciseHistory, sessionsInWeek, weekStreak, prsInWorkout } from '../li
 import { recommend, settingsFor } from '../lib/progression'
 import { ageFromBirthYear, standardFor } from '../lib/strength'
 import { kg, relDay } from '../lib/util'
+import { fmtGoalValue, goalProgress, goalTitle } from '../lib/goals'
 import type { Big3 } from '../lib/types'
 
 const BIG3: { key: Big3; label: string }[] = [
@@ -105,17 +106,15 @@ export default function Home() {
       {activeGoals.length ? (
         <div className="space-y-2">
           {activeGoals.map((g) => {
-            const ex = g.exercise_id ? exById[g.exercise_id] : null
-            const cur = ex ? Math.max(0, ...exerciseHistory(myWorkouts, ex.id).map((h) => h.bestE1rm)) : Number(me!.bodyweight_kg)
-            const start = Number(g.start_kg ?? 0)
-            const pct = g.kind === 'e1rm' ? (cur - start) / Math.max(1, Number(g.target_kg) - start) : 0
+            const ex = g.exercise_id ? exById[g.exercise_id] ?? null : null
+            const p = goalProgress(g, myWorkouts, ex, me!.bodyweight_kg)
             return (
               <Card key={g.id} onClick={() => nav('/goals')} className="py-3.5">
-                <div className="mb-2 flex items-center justify-between text-[15px]">
-                  <span className="flex items-center gap-2 font-semibold"><Target size={16} className="text-accent" />{ex?.name.replace(/ \(.*\)/, '') ?? 'Bodyweight'} {kg(Number(g.target_kg))} kg</span>
-                  <span className="num text-[13px] text-muted">{kg(cur, 1)} kg</span>
+                <div className="mb-2 flex items-center justify-between gap-2 text-[15px]">
+                  <span className="flex min-w-0 items-center gap-2 font-semibold"><Target size={16} className="shrink-0 text-accent" /><span className="truncate">{goalTitle(g, ex)}</span></span>
+                  <span className="num shrink-0 text-[13px] text-muted">{fmtGoalValue(g.kind, p.current, ex)}</span>
                 </div>
-                <Bar value={Math.max(0, pct)} max={1} />
+                <Bar value={p.pct} max={1} />
               </Card>
             )
           })}

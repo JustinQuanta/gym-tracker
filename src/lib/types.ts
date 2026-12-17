@@ -91,8 +91,9 @@ export interface Routine {
 export interface Goal {
   id: string
   user_id: string
-  kind: 'e1rm' | 'bodyweight'
+  kind: 'e1rm' | 'reps' | 'bodyweight'
   exercise_id: string | null
+  /** kg for e1rm and bodyweight goals; reps (or seconds) for reps goals. */
   target_kg: number
   start_kg: number | null
   deadline: string | null
@@ -115,6 +116,8 @@ export interface DraftSet {
   reps: string
   rpe: string
   done: boolean
+  /** When the set was ticked (ms). Local only, used to show rest taken. */
+  doneAt?: number
 }
 
 export interface DraftExercise {
