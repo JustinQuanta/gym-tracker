@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rank, standings } from './leaderboard'
+import { rank, sharedLifts, standings, ALL_CAP_PCT } from './leaderboard'
 import type { Exercise, Profile, Workout } from './types'
 
 const NOW = new Date('2026-12-17T12:00:00Z')
@@ -56,5 +56,27 @@ describe('leaderboard', () => {
   it('counts e1RM PRs in the period', () => {
     const [s] = standings([strong], all, EX, 28, NOW)
     expect(s.prs).toBe(1)
+  })
+
+  it('scores every weighted exercise vs. your own baseline, with a cap and a 2-session minimum', () => {
+    const p = person('p')
+    const ws = [
+      wo('p', 40, [['pec', 40, 10]]), wo('p', 5, [['pec', 44, 10]]), // +10%
+      wo('p', 20, [['curl', 10, 10]]), wo('p', 3, [['curl', 20, 10]]), // +100% -> capped at 50
+      wo('p', 2, [['once', 50, 5]]), // only one session: ignored
+    ]
+    const [s] = standings([p], ws, [...EX, ex('pec', null), ex('curl', null), ex('once', null)], 28, NOW)
+    expect(s.allLifts.map((l) => l.exerciseId).sort()).toEqual(['curl', 'pec'])
+    expect(s.allLifts.find((l) => l.exerciseId === 'curl')).toMatchObject({ pct: ALL_CAP_PCT, capped: true })
+    expect(s.improvementAll).toBeCloseTo((10 + 50) / 2, 5)
+  })
+
+  it('compares shared non-Big-3 exercises per kg of bodyweight', () => {
+    const a = { ...person('a'), bodyweight_kg: 56 }, b = { ...person('b'), bodyweight_kg: 80 }
+    const ws = [wo('a', 3, [['db', 22, 1], ['bp', 60, 1]]), wo('b', 3, [['db', 28, 1], ['bp', 80, 1]]), wo('b', 2, [['only', 50, 1]])]
+    const rows = sharedLifts(a, b, ws, [...EX, ex('db', null), ex('only', null)])
+    expect(rows.map((r) => r.exerciseId)).toEqual(['db'])
+    expect(rows[0].aRatio).toBeCloseTo(22 / 56, 5)
+    expect(rows[0].bRatio).toBeCloseTo(28 / 80, 5)
   })
 })

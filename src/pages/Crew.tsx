@@ -8,7 +8,7 @@ import { bestE1rm, prsInWorkout, sessionsInWeek, weekStreak, workoutVolume } fro
 import { dots } from '../lib/strength'
 import { fmt } from '../lib/progression'
 import { cx, kg, relDay, tonnes } from '../lib/util'
-import { rank, standings, type Board, type Standing } from '../lib/leaderboard'
+import { rank, sharedLifts, standings, ALL_CAP_PCT, ALL_MIN_SESSIONS, type Board, type Standing } from '../lib/leaderboard'
 import type { Big3, Profile } from '../lib/types'
 
 const LIFTS: { key: Big3; label: string }[] = [{ key: 'squat', label: 'Squat' }, { key: 'bench', label: 'Bench' }, { key: 'deadlift', label: 'Deadlift' }]
@@ -92,6 +92,7 @@ export default function Crew() {
         </div>
         <div className="mt-3 text-center text-[12px] text-dim">Lifts are best estimated 1RMs. DOTS adjusts for bodyweight, so it's the fair pound-for-pound comparison.</div>
       </Card>
+      <SharedLifts a={me!} b={buddy} />
 
       <SectionTitle>This week</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
@@ -139,6 +140,50 @@ export default function Crew() {
   )
 }
 
+function SharedLifts({ a, b }: { a: Profile; b: Profile }) {
+  const { workouts, exercises, exById } = useStore()
+  const [unit, setUnit] = useState<'bw' | 'kg'>(() => (localStorage.getItem('ironpair.h2hUnit') as 'bw' | 'kg') || 'bw')
+  const [all, setAll] = useState(false)
+  const rows = useMemo(() => sharedLifts(a, b, workouts, exercises), [a, b, workouts, exercises])
+  const pickUnit = (u: 'bw' | 'kg') => { setUnit(u); localStorage.setItem('ironpair.h2hUnit', u) }
+  const canBw = !!a.bodyweight_kg && !!b.bodyweight_kg
+  const u = canBw ? unit : 'kg'
+  const shown = all ? rows : rows.slice(0, 6)
+  const first = b.display_name.split(' ')[0]
+  return (
+    <Card className="mt-2">
+      <div className="flex items-center gap-2">
+        <div className="flex-1 text-[15px] font-bold">Other exercises</div>
+        {canBw && <div className="w-40"><Segmented value={u} onChange={pickUnit} options={[{ value: 'bw', label: '× BW' }, { value: 'kg', label: 'kg' }]} /></div>}
+      </div>
+      {!rows.length ? (
+        <p className="mt-2 text-[13px] text-muted">Exercises you and {first} have both logged with weight show up here, compared pound for pound.</p>
+      ) : (
+        <div className="mt-3 space-y-2.5">
+          {shown.map((r) => {
+            const ex = exById[r.exerciseId]
+            const av = u === 'bw' ? r.aRatio ?? 0 : r.a, bv = u === 'bw' ? r.bRatio ?? 0 : r.b
+            const lead = Math.abs(av - bv) < 1e-9 ? 0 : av > bv ? -1 : 1
+            const f = (v: number, kgv: number) => (u === 'bw' ? `${v.toFixed(2)}×` : kg(kgv, 0))
+            return (
+              <div key={r.exerciseId} className="flex items-center gap-2 text-[14px]">
+                <span className={cx('num w-16 font-bold', lead === -1 && 'text-accent')}>{f(av, r.a)}</span>
+                <span className="min-w-0 flex-1 text-center">
+                  <span className="block truncate text-[13px] font-semibold">{ex?.name.replace(/ \(.*\)/, '')}</span>
+                  {ex?.equipment === 'machine' || ex?.equipment === 'cable' ? <span className="block text-[11px] text-dim">fair on the same machine only</span> : ex?.equipment === 'dumbbell' ? <span className="block text-[11px] text-dim">per dumbbell</span> : null}
+                </span>
+                <span className="num w-16 text-right font-bold" style={lead === 1 ? { color: b.color } : undefined}>{f(bv, r.b)}</span>
+              </div>
+            )
+          })}
+          {rows.length > 6 && <button onClick={() => setAll(!all)} className="w-full pt-1 text-center text-[13px] font-semibold text-accent">{all ? 'Show less' : `Show all ${rows.length}`}</button>}
+        </div>
+      )}
+      <div className="mt-3 text-center text-[12px] text-dim">{u === 'bw' ? 'Best estimated 1RM ÷ bodyweight, so lighter lifters aren\'t at a disadvantage.' : canBw ? 'Best estimated 1RM.' : 'Best estimated 1RM. Add both bodyweights in Settings to compare per kg of bodyweight.'}</div>
+    </Card>
+  )
+}
+
 const MEDALS = ['🥇', '🥈', '🥉']
 const BOARDS: { value: Board; label: string; icon: typeof Trophy; blurb: string }[] = [
   { value: 'improvement', label: 'Improved', icon: TrendingUp, blurb: 'Big 3 gain vs. your own starting point, so everyone competes against themselves.' },
@@ -146,6 +191,7 @@ const BOARDS: { value: Board; label: string; icon: typeof Trophy; blurb: string 
   { value: 'prs', label: 'PRs', icon: Trophy, blurb: 'New estimated-1RM records set in this period.' },
   { value: 'dots', label: 'DOTS', icon: Scale, blurb: 'Pound-for-pound strength: Big 3 total adjusted for bodyweight.' },
 ]
+const ALL_META = { blurb: `Average gain across every weighted exercise (machines and dumbbells too), each vs. your own start. Counts after ${ALL_MIN_SESSIONS} sessions, max +${ALL_CAP_PCT}% per exercise.` }
 const PERIODS: { value: number; label: string }[] = [{ value: 28, label: '4 weeks' }, { value: 84, label: '12 weeks' }, { value: 0, label: 'All time' }]
 const SHORT: Record<Big3, string> = { squat: 'SQ', bench: 'BP', deadlift: 'DL' }
 
@@ -159,19 +205,22 @@ function Leaderboard({ people }: { people: Profile[] }) {
   const pick = (b: Board) => { setBoard(b); localStorage.setItem('ironpair.board', b) }
   const pickDays = (d: number) => { setDays(d); localStorage.setItem('ironpair.period', String(d)) }
   const list = useMemo(() => rank(standings(people, workouts, exercises, days || null), board), [people, workouts, exercises, days, board])
-  const meta = BOARDS.find((x) => x.value === board)!
+  const tab: Board = board === 'improvement_all' ? 'improvement' : board
+  const meta = board === 'improvement_all' ? ALL_META : BOARDS.find((x) => x.value === tab)!
 
   const main = (s: Standing) =>
     board === 'improvement' ? (s.improvement == null ? '–' : pct(s.improvement))
+      : board === 'improvement_all' ? (s.improvementAll == null ? '–' : pct(s.improvementAll))
       : board === 'consistency' ? `${Math.round(Math.min(s.consistency, 9.99) * 100)}%`
       : board === 'prs' ? String(s.prs)
       : s.dots ? String(Math.round(s.dots)) : '–'
   const sub = (s: Standing) =>
     board === 'improvement' ? (s.lifts.length ? s.lifts.map((l) => `${SHORT[l.lift]}\u00a0${l.pct >= 0 ? '+' : ''}${Math.round(l.pct)}%`).join('\u00a0· ') : 'Log squat, bench or deadlift to enter')
+      : board === 'improvement_all' ? (s.allLifts.length ? `${s.allLifts.length} exercise${s.allLifts.length === 1 ? '' : 's'} · best\u00a0${s.allLifts[0].pct >= 0 ? '+' : ''}${Math.round(s.allLifts[0].pct)}%` : `Log any weighted exercise in ${ALL_MIN_SESSIONS}+ sessions to enter`)
       : board === 'consistency' ? `${s.sessions} of ${s.target} planned sessions`
       : board === 'prs' ? `${s.sessions} session${s.sessions === 1 ? '' : 's'}`
       : s.dots ? 'Big 3 total ÷ bodyweight' : 'Needs all 3 lifts + bodyweight'
-  const hasScore = (s: Standing) => (board === 'improvement' ? s.improvement != null : board === 'dots' ? s.dots > 0 : board === 'prs' ? s.prs > 0 : s.sessions > 0)
+  const hasScore = (s: Standing) => (board === 'improvement' ? s.improvement != null : board === 'improvement_all' ? s.improvementAll != null : board === 'dots' ? s.dots > 0 : board === 'prs' ? s.prs > 0 : s.sessions > 0)
   let place = 0
 
   return (
@@ -181,7 +230,14 @@ function Leaderboard({ people }: { people: Profile[] }) {
           {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
       </div>
-      <div className="mt-3"><Segmented value={board} onChange={pick} options={BOARDS.map((b) => ({ value: b.value, label: b.label }))} /></div>
+      <div className="mt-3"><Segmented value={tab} onChange={pick} options={BOARDS.map((b) => ({ value: b.value, label: b.label }))} /></div>
+      {tab === 'improvement' && (
+        <div className="mt-2 flex gap-1.5">
+          {([['improvement', 'Big 3'], ['improvement_all', 'All exercises']] as [Board, string][]).map(([v, l]) => (
+            <button key={v} onClick={() => pick(v)} className={cx('press rounded-full px-3 py-1 text-[13px] font-semibold', board === v ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-muted')}>{l}</button>
+          ))}
+        </div>
+      )}
       <div className="mt-2 text-[12px] text-dim">{meta.blurb} <button onClick={() => nav('/guide?s=crew')} className="font-semibold text-accent">How it works</button></div>
       <div className="mt-3 space-y-2">
         {list.map((s, i) => {
@@ -189,16 +245,16 @@ function Leaderboard({ people }: { people: Profile[] }) {
           if (scored && (i === 0 || main(s) !== main(list[i - 1]))) place = i
           const isMe = s.profile.id === me!.id
           return (
-            <div key={s.profile.id} className={cx('flex items-center gap-3 rounded-2xl px-3 py-2.5', isMe ? 'bg-accent/10' : 'bg-surface-2')}>
-              <div className="w-7 text-center text-[20px]">{scored ? MEDALS[place] ?? <span className="num text-[15px] font-bold text-muted">{place + 1}</span> : <span className="text-[15px] text-dim">–</span>}</div>
+            <div key={s.profile.id} className={cx('flex items-center gap-2.5 rounded-2xl px-3 py-2.5', isMe ? 'bg-accent/10' : 'bg-surface-2')}>
+              <div className="w-6 shrink-0 text-center text-[18px]">{scored ? MEDALS[place] ?? <span className="num text-[15px] font-bold text-muted">{place + 1}</span> : <span className="text-[15px] text-dim">–</span>}</div>
               <Avatar name={s.profile.display_name} color={s.profile.color} size={36} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 truncate text-[15px] font-semibold">{isMe ? 'You' : s.profile.display_name.split(' ')[0]}
-                  {s.streak > 0 && <span className="flex items-center gap-0.5 text-[12px] font-semibold text-gold"><Flame size={12} />{s.streak}</span>}
+                <div className="flex items-center gap-2 text-[15px] font-semibold"><span className="truncate">{isMe ? 'You' : s.profile.display_name.split(' ')[0]}</span>
+                  {s.streak > 0 && <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-gold"><Flame size={12} />{s.streak}</span>}
                 </div>
                 <div className="num text-[12px] leading-snug text-muted">{sub(s)}</div>
               </div>
-              <div className={cx('num text-[20px] font-bold', scored && place === 0 ? 'text-accent' : 'text-ink')}>{main(s)}</div>
+              <div className={cx('num shrink-0 text-[18px] font-bold', scored && place === 0 ? 'text-accent' : 'text-ink')}>{main(s)}</div>
             </div>
           )
         })}

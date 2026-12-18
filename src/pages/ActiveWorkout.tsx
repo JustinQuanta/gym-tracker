@@ -180,7 +180,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
     const h = exerciseHistory(allWorkouts.filter((w) => w.user_id === b.id), ex.exercise_id)[0]
     if (!h) return []
     const top = h.sets.reduce((a, s) => (Number(s.weight_kg) > Number(a.weight_kg) ? s : a), h.sets[0])
-    return [{ id: b.id, name: b.display_name.split(' ')[0], color: b.color, text: `${fmt(Number(top.weight_kg))}×${top.reps}` }]
+    return [{ id: b.id, name: b.display_name.split(' ')[0], color: b.color, text: `${fmt(Number(top.weight_kg))}${ex.bar != null ? ' kg' : ''}×${top.reps}` }]
   }), [buddies, allWorkouts, ex.exercise_id])
   if (!exercise) return null
   let workingIdx = 0

@@ -89,7 +89,7 @@ const SECTIONS: Section[] = [
           <li>More than <B>3 weeks off</B> → start about 10% lighter.</li>
         </ul>
         <p className="mt-2">Targets appear on Home and on each exercise during a workout. Tap one to see the reason.</p>
-        <Tip>Want a different rep range or step? Open <B>Progress</B>, tap the exercise, then the ⚙️ icon.</Tip>
+        <Tip>Want a different rep range, step or bar weight (e.g. a 15 kg bar)? Open <B>Progress</B>, tap the exercise, then the ⚙️ icon.</Tip>
       </>
     ),
     go: { label: 'See your targets', to: '/' },
@@ -113,13 +113,13 @@ const SECTIONS: Section[] = [
         <Steps items={[<>One person opens <B>Crew</B> and taps <B>Create crew</B> to get an invite code.</>, <>Everyone else enters that code under <B>Join</B>. Up to 10 people per crew.</>]} />
         <div className="mb-1 mt-4 flex items-center gap-1.5 font-semibold text-ink"><Crown size={15} className="text-gold" />Leaderboard boards</div>
         <ul className="list-disc space-y-1 pl-5">
-          <li><B>Improved</B>: how much your squat, bench and deadlift went up, as a % of <i>your own</i> starting point. Someone benching 60 kg who adds 6 kg (+10%) beats someone benching 120 kg who adds 6 kg (+5%), so everyone has a fair shot.</li>
+          <li><B>Improved</B>: how much your squat, bench and deadlift went up, as a % of <i>your own</i> starting point. Someone benching 60 kg who adds 6 kg (+10%) beats someone benching 120 kg who adds 6 kg (+5%), so everyone has a fair shot. Switch to <B>All exercises</B> to include machines, dumbbells and cables: each exercise is compared with <i>your own</i> start on it (so different machine brands don't matter), then averaged. An exercise counts once you've done it in 2 sessions, and it can add at most +50%, so a brand-new exercise can't win on its own.</li>
           <li><B>Showed up</B>: sessions done vs. your <i>own</i> weekly goal.</li>
           <li><B>PRs</B>: new records set in the period.</li>
           <li><B>DOTS</B>: pound-for-pound strength.</li>
         </ul>
         <p className="mt-2">Switch between 4 weeks, 12 weeks and all time. 🔥 is your streak of weeks hitting your goal.</p>
-        <p className="mt-2">In <B>Head to head</B>, tap a name to compare lifts with that person. Open anyone's workout in the feed and tap 💪 to cheer them on.</p>
+        <p className="mt-2">In <B>Head to head</B>, tap a name to compare lifts with that person. Below the Big 3, <B>Other exercises</B> lists everything you've both logged, as <B>× BW</B> (best estimated 1RM ÷ bodyweight, so lighter lifters aren't at a disadvantage) or in kg. Dumbbells are fair anywhere; machines and cables only if you used the same one. Open anyone's workout in the feed and tap 💪 to cheer them on.</p>
       </>
     ),
     go: { label: 'Open Crew', to: '/crew' },
@@ -155,6 +155,7 @@ const SECTIONS: Section[] = [
       <>
         <ul className="list-disc space-y-1 pl-5">
           <li>Can't sign in? Tap the 👁 eye to check the password, or use <B>Forgot password?</B>. The email link lets you choose a new password.</li>
+          <li><B>Settings</B> → <B>Barbell weights</B>: type <B>plates per side</B> (default) or the full <B>total</B>. Either way the total is what's saved and compared.</li>
           <li><B>Settings</B> → <B>Export workouts (CSV)</B> downloads your full history for a spreadsheet.</li>
           <li>Tap any workout in <B>History</B> to edit, share or delete it.</li>
         </ul>
