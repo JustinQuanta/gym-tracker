@@ -7,6 +7,7 @@ import ExercisePicker from '../components/ExercisePicker'
 import { DeadlineField } from '../components/Pickers'
 import { fmtGoalValue, goalCurrent, goalKindFor, goalMetricLabel, goalProgress, goalTitle, repUnit } from '../lib/goals'
 import { ageFromBirthYear, standardFor } from '../lib/strength'
+import { perDumbbell } from '../lib/progression'
 import { supabase } from '../lib/supabase'
 import { kg, cx } from '../lib/util'
 import type { Goal, Profile } from '../lib/types'
@@ -143,7 +144,7 @@ function AddGoal({ initial, onClose }: { initial: { exercise_id: string | null; 
     if (error) return alert(error.message)
     await refresh(); onClose()
   }
-  const label = kind === 'bodyweight' ? 'Target bodyweight (kg)' : kind === 'reps' ? (repUnit(ex) === 'sec' ? 'Target hold (seconds)' : 'Target reps in one set') : 'Target estimated 1RM (kg)'
+  const label = kind === 'bodyweight' ? 'Target bodyweight (kg)' : kind === 'reps' ? (repUnit(ex) === 'sec' ? 'Target hold (seconds)' : 'Target reps in one set') : perDumbbell(ex) ? 'Target estimated 1RM (kg per dumbbell)' : 'Target estimated 1RM (kg)'
   return (
     <Sheet open onClose={onClose} title="New goal">
       <div className="space-y-4">

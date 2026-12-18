@@ -7,7 +7,7 @@ import ExercisePicker from '../components/ExercisePicker'
 import { PlateCalculator, RestTimerBar, RestTimerSheet, restTimer, primeAudio } from '../components/Tools'
 import { draftExercise, blankSet, restGaps, averageRest, nextSet } from '../lib/workout'
 import { exerciseHistory, previousSets } from '../lib/stats'
-import { recommend, settingsFor, warmupSets, fmt } from '../lib/progression'
+import { recommend, settingsFor, warmupSets, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
 import { e1rm } from '../lib/strength'
 import { clock, cx, haptic, tonnes } from '../lib/util'
 import type { DraftExercise, DraftWorkout, SetType } from '../lib/types'
@@ -191,6 +191,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-bold text-accent">{exercise.name}</div>
+          {perDumbbell(exercise) && <div className="truncate text-[12px] text-dim">{PER_DUMBBELL_HINT}</div>}
         </div>
         <button onClick={() => setMenu(true)} className="press rounded-full bg-surface-2 p-1.5 text-muted" aria-label="Exercise options"><MoreHorizontal size={18} /></button>
       </div>
@@ -211,7 +212,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
 
       {/* Set table */}
       <div className="mt-2 grid grid-cols-[36px_1fr_72px_64px_44px] items-center gap-x-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-dim">
-        <div className="text-center">Set</div><div>Previous</div><div className="text-center">kg</div><div className="text-center">Reps</div><div />
+        <div className="text-center">Set</div><div>Previous</div><div className="text-center">{perDumbbell(exercise) ? 'kg each' : 'kg'}</div><div className="text-center">Reps</div><div />
       </div>
       {ex.sets.map((s, si) => {
         const label = s.set_type === 'normal' ? String(++workingIdx) : TYPE_LABEL[s.set_type]

@@ -6,7 +6,7 @@ import { useStore } from '../lib/store'
 import { Button, Card, Field, Input, Pill, Screen, SectionTitle, Segmented, Sheet } from '../components/ui'
 import { TierLadder } from '../components/StandardCard'
 import { exerciseHistory, e1rmTrendPerWeek, type Session } from '../lib/stats'
-import { recommend, settingsFor, fmt } from '../lib/progression'
+import { recommend, settingsFor, fmt, perDumbbell } from '../lib/progression'
 import { ageFromBirthYear, e1rm, standardFor } from '../lib/strength'
 import { kg, relDay, shortDate, tonnes } from '../lib/util'
 
@@ -48,7 +48,7 @@ export default function ExerciseDetail() {
 
   return (
     <Screen title={ex.name} back large={false} right={<button onClick={() => setEditing(true)} className="text-accent" aria-label="Exercise settings"><Settings2 size={20} /></button>}>
-      <div className="mb-3 text-[13px] capitalize text-muted">{ex.muscle_group} · {ex.equipment}</div>
+      <div className="mb-3 text-[13px] capitalize text-muted">{ex.muscle_group} · {ex.equipment}{perDumbbell(ex) && <span className="normal-case"> · weights are per dumbbell</span>}</div>
 
       <Card className="bg-accent/10">
         <div className="flex items-center gap-2 text-[13px] font-semibold text-accent"><Sparkles size={14} />Next session</div>

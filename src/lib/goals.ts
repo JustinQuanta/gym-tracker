@@ -32,7 +32,7 @@ export function goalTitle(g: Pick<Goal, 'kind' | 'target_kg'>, ex: Exercise | nu
 }
 
 export function goalMetricLabel(kind: Goal['kind'], ex: Exercise | null): string {
-  return kind === 'bodyweight' ? 'Bodyweight' : kind === 'reps' ? (repUnit(ex) === 'sec' ? 'Longest hold' : 'Most reps in one set') : 'Estimated 1RM'
+  return kind === 'bodyweight' ? 'Bodyweight' : kind === 'reps' ? (repUnit(ex) === 'sec' ? 'Longest hold' : 'Most reps in one set') : ex?.equipment === 'dumbbell' ? 'Estimated 1RM per dumbbell' : 'Estimated 1RM'
 }
 
 /** Linear trend (units per week) of the per-session value over the last `days`. */

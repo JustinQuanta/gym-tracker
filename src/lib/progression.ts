@@ -136,6 +136,10 @@ export const fmt = (n: number) => (Math.round(n * 100) / 100).toString()
 /** "Bodyweight" for unloaded bodyweight sets, otherwise "82.5 kg". */
 export const load = (w: number) => (w > 0 ? `${fmt(w)} kg` : 'Bodyweight')
 
+/** Dumbbell weights are logged per dumbbell (a pair of 20s = 20 kg), the usual convention in gym apps and strength tables. */
+export const perDumbbell = (ex?: Pick<Exercise, 'equipment'> | null) => ex?.equipment === 'dumbbell'
+export const PER_DUMBBELL_HINT = 'Enter the weight of one dumbbell'
+
 /* ---------------- Warm-up generator & plate calculator ---------------- */
 /** Two quick ramp-up sets (about 50% x 5, then 75% x 3), or just the empty bar when the work weight is light. */
 export function warmupSets(workWeight: number, bar = 20): { weight: number; reps: number }[] {
