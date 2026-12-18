@@ -153,6 +153,19 @@ export function warmupSets(workWeight: number, bar = 20): { weight: number; reps
   return out
 }
 
+/** Warm-ups for dumbbells, machines and cables: two lighter sets (about 50% x 8, then 75% x 4), rounded to the exercise's step. */
+export function lightWarmupSets(workWeight: number, step = 2.5): { weight: number; reps: number }[] {
+  const s = step > 0 ? step : 1
+  const out: { weight: number; reps: number }[] = []
+  for (const [pct, reps] of [[0.5, 8], [0.75, 4]] as [number, number][]) {
+    const w = Math.min(roundTo(workWeight * pct, s), workWeight - s)
+    if (w > 0 && (!out.length || w > out[out.length - 1].weight)) out.push({ weight: w, reps })
+  }
+  return out
+}
+
+export const WARMUP_EQUIPMENT: Exercise['equipment'][] = ['barbell', 'dumbbell', 'machine', 'cable']
+
 export const PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25]
 
 export function platesPerSide(total: number, bar = 20, plates = PLATES_KG): { plates: number[]; remainder: number } {

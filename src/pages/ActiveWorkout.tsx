@@ -7,7 +7,7 @@ import ExercisePicker from '../components/ExercisePicker'
 import { PlateCalculator, RestTimerBar, RestTimerSheet, restTimer, primeAudio } from '../components/Tools'
 import { draftExercise, blankSet, restGaps, averageRest, nextSet } from '../lib/workout'
 import { exerciseHistory, previousSets } from '../lib/stats'
-import { recommend, settingsFor, warmupSets, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
+import { recommend, settingsFor, warmupSets, lightWarmupSets, WARMUP_EQUIPMENT, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
 import { e1rm } from '../lib/strength'
 import { entryLabel, entryText, setTotal } from '../lib/plates'
 import { clock, cx, haptic, tonnes } from '../lib/util'
@@ -254,9 +254,9 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
       {/* Exercise menu */}
       <Sheet open={menu} onClose={() => setMenu(false)} title={exercise.name}>
         <div className="space-y-2">
-          {exercise.equipment === 'barbell' && (
+          {WARMUP_EQUIPMENT.includes(exercise.equipment) && (
             <MenuItem icon={<Flame size={18} />} label="Add warm-up sets" sub={topWeight ? `Ramp up to ${fmt(topWeight)} kg${bar != null ? ' total' : ''}` : 'Enter a working weight first'} disabled={!topWeight}
-              onClick={() => { mut((d) => { const e = d.exercises[ei]; e.sets = [...warmupSets(topWeight, bar ?? 20).map((w) => blankSet(entryText(w.weight, bar), String(w.reps), 'warmup')), ...e.sets.filter((x) => x.set_type !== 'warmup')] }); setMenu(false) }} />
+              onClick={() => { mut((d) => { const e = d.exercises[ei]; e.sets = [...(exercise.equipment === 'barbell' ? warmupSets(topWeight, bar ?? 20) : lightWarmupSets(topWeight, settings.increment_kg)).map((w) => blankSet(entryText(w.weight, bar), String(w.reps), 'warmup')), ...e.sets.filter((x) => x.set_type !== 'warmup')] }); setMenu(false) }} />
           )}
           {exercise.equipment === 'barbell' && <MenuItem icon={<Calculator size={18} />} label="Plate calculator" onClick={() => { setPlates(topWeight); setMenu(false) }} />}
           <MenuItem icon={<Info size={18} />} label="History & charts" onClick={() => { window.location.hash = `#/progress/${exercise.id}` }} />

@@ -61,7 +61,7 @@ const SECTIONS: Section[] = [
           <>Enter weight and reps for each set. The grey numbers are what you did last time. For <B>dumbbells</B>, enter the weight of <B>one dumbbell</B> (a pair of 20s = 20 kg), so everyone in the crew counts the same way. For <B>barbells</B>, type the <B>plates on one side</B> (20 kg each side = 20): the app adds the bar and saves the total. Switch to totals in Settings.</>,
           <>Tap <Check size={14} className="inline text-accent" strokeWidth={3} /> when a set is done. A 🏆 pops up if it's a new record.</>,
           <>Tap a <B>set number</B> to mark it as warm-up, drop set or failure, or to add RPE (how hard it felt).</>,
-          <>Tap <MoreHorizontal size={14} className="inline" /> next to an exercise for <B>warm-up sets</B>, the <B>plate calculator</B>, its history, or to reorder or remove it.</>,
+          <>Tap <MoreHorizontal size={14} className="inline" /> next to an exercise for <B>warm-up sets</B>, the <B>plate calculator</B>, its history, or to reorder or remove it. Warm-ups are 2 sets: barbells about 50% × 5 then 75% × 3; dumbbells, machines and cables about 50% × 8 then 75% × 4.</>,
           <>Tap <B>Finish</B>, add today's bodyweight if you weighed in, and save.</>,
         ]} />
         <div className="mb-1 mt-4 flex items-center gap-1.5 font-semibold text-ink"><AlarmClock size={15} className="text-accent" />Rest timer</div>

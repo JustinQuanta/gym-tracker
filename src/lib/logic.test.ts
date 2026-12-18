@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recommend, platesPerSide, warmupSets } from './progression'
+import { recommend, platesPerSide, warmupSets, lightWarmupSets } from './progression'
 import { e1rm, standardFor, dots } from './strength'
 import { weekStreak, prsInWorkout } from './stats'
 import type { Session } from './stats'
@@ -39,6 +39,11 @@ describe('strength maths', () => {
   })
   it('DOTS in a sane range', () => { const d = dots(500, 83, 'male'); expect(d).toBeGreaterThan(330); expect(d).toBeLessThan(360) })
   it('plates per side', () => { expect(platesPerSide(100).plates).toEqual([25, 15]); expect(platesPerSide(61.25)).toEqual({ plates: [20], remainder: 1.25 }) })
+  it('gives dumbbell and machine warm-ups rounded to their step', () => {
+    expect(lightWarmupSets(20, 2)).toEqual([{ weight: 10, reps: 8 }, { weight: 16, reps: 4 }])
+    expect(lightWarmupSets(45, 5)).toEqual([{ weight: 25, reps: 8 }, { weight: 35, reps: 4 }])
+    expect(lightWarmupSets(4, 2)).toEqual([{ weight: 2, reps: 8 }])
+  })
   it('gives two warm-up sets that ramp below working weight', () => {
     expect(warmupSets(100)).toEqual([{ weight: 50, reps: 5 }, { weight: 75, reps: 3 }])
     expect(warmupSets(140)).toEqual([{ weight: 70, reps: 5 }, { weight: 105, reps: 3 }])
