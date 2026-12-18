@@ -6,10 +6,26 @@ import { clock, cx, haptic } from '../lib/util'
 
 const PLATE_COLORS: Record<number, string> = { 25: '#E5484D', 20: '#3E63DD', 15: '#F5D90A', 10: '#30A46C', 5: '#F2F4F7', 2.5: '#8A919C', 1.25: '#5B616B' }
 
-export function PlateCalculator({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: number }) {
+/** Side view of a loaded bar (one side's plates). `scale` shrinks it for the inline preview. */
+export function BarDiagram({ plates, scale = 1 }: { plates: number[]; scale?: number }) {
+  const px = (n: number) => Math.max(2, Math.round(n * scale))
+  return (
+    <div className="flex items-center justify-center" aria-hidden>
+      <div className="rounded-l bg-zinc-400" style={{ height: px(16), width: px(40) }} />
+      <div className="bg-zinc-300" style={{ height: px(32), width: px(12) }} />
+      {plates.map((p, i) => (
+        <div key={i} className="rounded-sm" style={{ background: PLATE_COLORS[p], height: px(40 + p * 4.4), width: px(p >= 10 ? 16 : 10), margin: `0 ${scale < 1 ? 0.5 : 1}px` }} />
+      ))}
+      <div className="rounded-r bg-zinc-400" style={{ height: px(16), width: px(56) }} />
+    </div>
+  )
+}
+
+export function PlateCalculator({ open, onClose, initial, initialBar = 20 }: { open: boolean; onClose: () => void; initial: number; initialBar?: number }) {
   const [w, setW] = useState(String(initial || 60))
-  const [bar, setBar] = useState(20)
-  useEffect(() => { if (open) setW(String(initial || 60)) }, [open, initial])
+  const [bar, setBar] = useState(initialBar)
+  useEffect(() => { if (open) { setW(String(initial || 60)); setBar(initialBar) } }, [open, initial, initialBar])
+  const bars = [...new Set([20, 15, 10, initialBar])].sort((a, b) => b - a)
   const total = parseFloat(w) || 0
   const { plates, remainder } = platesPerSide(total, bar)
   return (
@@ -17,17 +33,10 @@ export function PlateCalculator({ open, onClose, initial }: { open: boolean; onC
       <div className="flex gap-3">
         <Input type="number" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} className="num text-center text-[22px] font-bold" />
         <div className="flex rounded-2xl bg-surface-2 p-1">
-          {[20, 15, 10].map((b) => <button key={b} onClick={() => setBar(b)} className={`rounded-xl px-3 text-[13px] font-semibold ${bar === b ? 'bg-surface-3' : 'text-muted'}`}>{b} kg bar</button>)}
+          {bars.map((b) => <button key={b} onClick={() => setBar(b)} className={`rounded-xl px-3 text-[13px] font-semibold ${bar === b ? 'bg-surface-3' : 'text-muted'}`}>{b} kg bar</button>)}
         </div>
       </div>
-      <div className="my-8 flex h-40 items-center justify-center">
-        <div className="h-4 w-10 rounded-l bg-zinc-400" />
-        <div className="h-8 w-3 bg-zinc-300" />
-        {plates.map((p, i) => (
-          <div key={i} className="mx-[1px] rounded-sm" style={{ background: PLATE_COLORS[p], height: 40 + p * 4.4, width: p >= 10 ? 16 : 10 }} />
-        ))}
-        <div className="h-4 w-14 rounded-r bg-zinc-400" />
-      </div>
+      <div className="my-8 flex h-40 items-center justify-center"><BarDiagram plates={plates} /></div>
       <div className="text-center">
         <div className="text-[13px] text-muted">Each side</div>
         <div className="num mt-1 text-[20px] font-bold">{plates.length ? plates.join(' + ') : 'Empty bar'}</div>

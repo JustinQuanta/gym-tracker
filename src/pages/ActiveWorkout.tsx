@@ -4,12 +4,12 @@ import { Check, MoreHorizontal, Plus, Sparkles, Trophy, Trash2, Calculator, Flam
 import { useStore, useActiveWorkout, draftToPayload } from '../lib/store'
 import { Button, Field, Input, Sheet } from '../components/ui'
 import ExercisePicker from '../components/ExercisePicker'
-import { PlateCalculator, RestTimerBar, RestTimerSheet, restTimer, primeAudio } from '../components/Tools'
+import { BarDiagram, PlateCalculator, RestTimerBar, RestTimerSheet, restTimer, primeAudio } from '../components/Tools'
 import { draftExercise, blankSet, restGaps, averageRest, nextSet } from '../lib/workout'
 import { exerciseHistory, previousSets } from '../lib/stats'
-import { recommend, settingsFor, warmupSets, lightWarmupSets, WARMUP_EQUIPMENT, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
+import { recommend, settingsFor, warmupSets, lightWarmupSets, WARMUP_EQUIPMENT, platesPerSide, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
 import { e1rm } from '../lib/strength'
-import { entryLabel, entryText, setTotal } from '../lib/plates'
+import { barKg, entryLabel, entryText, setTotal } from '../lib/plates'
 import { clock, cx, haptic, tonnes } from '../lib/util'
 import type { DraftExercise, DraftWorkout, SetType } from '../lib/types'
 
@@ -186,6 +186,12 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
   let workingIdx = 0
 
   const bar = ex.bar
+  // Live "what to load" preview for the next set of a barbell exercise
+  const loadBar = exercise.equipment === 'barbell' ? bar ?? barKg(exercise, me!.exercise_prefs?.[exercise.id]) : null
+  const cur = ex.sets.find((s) => !s.done)
+  const curTotal = cur && (cur.weight !== '' || bar != null) ? setTotal(ex, cur) : 0
+  const curLabel = !cur ? '' : cur.set_type === 'warmup' ? 'Warm-up' : `Set ${ex.sets.filter((s) => s.set_type !== 'warmup').indexOf(cur) + 1}`
+  const load = loadBar != null && cur && curTotal >= loadBar ? platesPerSide(curTotal, loadBar) : null
   const topWeight = Math.max(0, ...ex.sets.filter((s) => s.set_type !== 'warmup' && s.weight !== '').map((s) => setTotal(ex, s)))
 
   return (
@@ -248,6 +254,17 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
           </div>
         )
       })}
+      {load && (
+        <button onClick={() => setPlates(curTotal)} aria-label={`Plates for ${curLabel}: ${load.plates.length ? load.plates.join(' + ') : 'empty bar'} each side`}
+          className="press mt-2 flex w-full items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-left">
+          <div className="flex h-14 w-28 shrink-0 items-center justify-center overflow-hidden"><BarDiagram plates={load.plates} scale={0.34} /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-dim">{curLabel} · each side</div>
+            <div className="num truncate text-[16px] font-bold">{load.plates.length ? load.plates.join(' + ') : 'Empty bar'}</div>
+            <div className="num text-[12px] text-muted">{fmt(curTotal)} kg total · {fmt(loadBar!)} kg bar{load.remainder > 0 && <span className="text-gold"> · {fmt(load.remainder)} kg can't be loaded</span>}</div>
+          </div>
+        </button>
+      )}
       <button onClick={() => mut((d) => { const sets = d.exercises[ei].sets; const last = [...sets].reverse().find((x) => x.set_type !== 'warmup') ?? sets[sets.length - 1]; sets.push(blankSet(last?.weight ?? '', last?.reps ?? '')) })}
         className="press mt-2 h-9 w-full rounded-xl bg-surface text-[14px] font-semibold text-muted">+ Add set</button>
 
@@ -290,7 +307,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
           </div>
         )}
       </Sheet>
-      <PlateCalculator open={plates !== null} onClose={() => setPlates(null)} initial={plates ?? 0} />
+      <PlateCalculator open={plates !== null} onClose={() => setPlates(null)} initial={plates ?? 0} initialBar={loadBar ?? 20} />
     </div>
   )
 }
