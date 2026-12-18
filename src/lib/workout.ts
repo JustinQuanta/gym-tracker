@@ -1,7 +1,8 @@
 import type { DraftExercise, DraftSet, DraftWorkout, Exercise, Profile, Routine, Workout } from './types'
 import { exerciseHistory } from './stats'
-import { recommend, settingsFor, fmt } from './progression'
+import { recommend, settingsFor } from './progression'
 import { uid } from './util'
+import { entryText, plateBar } from './plates'
 
 export function blankSet(weight = '', reps = '', set_type: DraftSet['set_type'] = 'normal'): DraftSet {
   return { key: uid(), set_type, weight, reps, rpe: '', done: false }
@@ -12,8 +13,9 @@ export function draftExercise(ex: Exercise, workouts: Workout[], me: Profile, se
   const hist = exerciseHistory(workouts.filter((w) => w.user_id === me.id), ex.id)
   const rec = recommend(hist, settingsFor(ex, me.exercise_prefs?.[ex.id]))
   const n = setsCount ?? rec.sets ?? 3
-  const w = rec.weight != null ? fmt(rec.weight) : ''
-  return { key: uid(), exercise_id: ex.id, sets: Array.from({ length: Math.max(1, n) }, () => blankSet(w, String(rec.reps))) }
+  const bar = plateBar(ex, me)
+  const w = rec.weight != null ? entryText(rec.weight, bar) : ''
+  return { key: uid(), exercise_id: ex.id, bar, sets: Array.from({ length: Math.max(1, n) }, () => blankSet(w, String(rec.reps))) }
 }
 
 export function newDraft(opts: { name?: string; routine?: Routine; exById: Record<string, Exercise>; workouts: Workout[]; me: Profile }): DraftWorkout {
@@ -34,11 +36,12 @@ export function newDraft(opts: { name?: string; routine?: Routine; exById: Recor
 }
 
 /** Turn a saved workout back into an editable draft. */
-export function workoutToDraft(w: Workout): DraftWorkout {
+export function workoutToDraft(w: Workout, exById: Record<string, Exercise> = {}, me?: Profile | null): DraftWorkout {
   const byEx = new Map<number, DraftExercise>()
   for (const s of [...w.workout_sets].sort((a, b) => a.exercise_index - b.exercise_index || a.set_index - b.set_index)) {
-    if (!byEx.has(s.exercise_index)) byEx.set(s.exercise_index, { key: uid(), exercise_id: s.exercise_id, sets: [] })
-    byEx.get(s.exercise_index)!.sets.push({ key: uid(), set_type: s.set_type, weight: fmt(Number(s.weight_kg)), reps: String(s.reps), rpe: s.rpe ? String(s.rpe) : '', done: true })
+    if (!byEx.has(s.exercise_index)) byEx.set(s.exercise_index, { key: uid(), exercise_id: s.exercise_id, bar: plateBar(exById[s.exercise_id], me), sets: [] })
+    const dex = byEx.get(s.exercise_index)!
+    dex.sets.push({ key: uid(), set_type: s.set_type, weight: entryText(Number(s.weight_kg), dex.bar), reps: String(s.reps), rpe: s.rpe ? String(s.rpe) : '', done: true })
   }
   return {
     id: w.id, name: w.name, started_at: w.started_at, ended_at: w.ended_at, routine_id: w.routine_id,

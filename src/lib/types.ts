@@ -7,6 +7,8 @@ export interface ExercisePref {
   rep_max?: number
   increment_kg?: number
   rest_sec?: number
+  /** Bar weight for plate entry (barbell exercises). Default 20, EZ bar 10. */
+  bar_kg?: number
 }
 
 export interface Profile {
@@ -22,6 +24,8 @@ export interface Profile {
   timezone: string
   color: string
   exercise_prefs: Record<string, ExercisePref>
+  /** Type barbell weights as plates on one side (default true). */
+  plate_entry?: boolean
 }
 
 export interface Crew {
@@ -125,6 +129,8 @@ export interface DraftExercise {
   exercise_id: string
   sets: DraftSet[]
   note?: string
+  /** Set when this exercise's weights are typed as plates per side: the bar weight to add. */
+  bar?: number
 }
 
 export interface DraftWorkout {

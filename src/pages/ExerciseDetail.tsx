@@ -7,6 +7,7 @@ import { Button, Card, Field, Input, Pill, Screen, SectionTitle, Segmented, Shee
 import { TierLadder } from '../components/StandardCard'
 import { exerciseHistory, e1rmTrendPerWeek, type Session } from '../lib/stats'
 import { recommend, settingsFor, fmt, perDumbbell } from '../lib/progression'
+import { barKg } from '../lib/plates'
 import { ageFromBirthYear, e1rm, standardFor } from '../lib/strength'
 import { kg, relDay, shortDate, tonnes } from '../lib/util'
 
@@ -130,10 +131,16 @@ export default function ExerciseDetail() {
 function ExerciseSettings({ open, onClose, exId }: { open: boolean; onClose: () => void; exId: string }) {
   const { exById, me, updateProfile } = useStore()
   const s = settingsFor(exById[exId], me!.exercise_prefs?.[exId])
-  const [v, setV] = useState({ rep_min: String(s.rep_min), rep_max: String(s.rep_max), increment_kg: String(s.increment_kg), rest_sec: String(s.rest_sec) })
+  const isBarbell = exById[exId]?.equipment === 'barbell'
+  const [v, setV] = useState({ rep_min: String(s.rep_min), rep_max: String(s.rep_max), increment_kg: String(s.increment_kg), rest_sec: String(s.rest_sec), bar_kg: fmt(barKg(exById[exId], me!.exercise_prefs?.[exId])) })
   const save = async () => {
-    const p = { rep_min: parseInt(v.rep_min), rep_max: parseInt(v.rep_max), increment_kg: parseFloat(v.increment_kg), rest_sec: parseInt(v.rest_sec) }
+    const p = { ...me!.exercise_prefs?.[exId], rep_min: parseInt(v.rep_min), rep_max: parseInt(v.rep_max), increment_kg: parseFloat(v.increment_kg), rest_sec: parseInt(v.rest_sec) }
     if (!(p.rep_min > 0 && p.rep_max >= p.rep_min && p.increment_kg >= 0 && p.rest_sec >= 0)) return alert('Check the values: max reps must be ≥ min reps.')
+    if (isBarbell) {
+      const bar = parseFloat(v.bar_kg)
+      if (!(bar >= 0 && bar <= 50)) return alert('Bar weight should be between 0 and 50 kg.')
+      Object.assign(p, { bar_kg: bar })
+    }
     await updateProfile({ exercise_prefs: { ...me!.exercise_prefs, [exId]: p } })
     onClose()
   }
@@ -145,7 +152,9 @@ function ExerciseSettings({ open, onClose, exId }: { open: boolean; onClose: () 
         <Field label="Max reps"><Input type="number" inputMode="numeric" value={v.rep_max} onChange={(e) => setV({ ...v, rep_max: e.target.value })} /></Field>
         <Field label="Increment (kg)"><Input type="number" inputMode="decimal" value={v.increment_kg} onChange={(e) => setV({ ...v, increment_kg: e.target.value })} /></Field>
         <Field label="Rest (seconds)"><Input type="number" inputMode="numeric" value={v.rest_sec} onChange={(e) => setV({ ...v, rest_sec: e.target.value })} /></Field>
+        {isBarbell && <Field label="Bar weight (kg)"><Input type="number" inputMode="decimal" value={v.bar_kg} onChange={(e) => setV({ ...v, bar_kg: e.target.value })} /></Field>}
       </div>
+      {isBarbell && <p className="mt-2 text-[13px] text-muted">Added to the plates you type when plate entry is on. Standard Olympic bar is 20 kg, EZ bars are about 10 kg.</p>}
       <Button size="lg" block className="mt-5" onClick={save}>Save</Button>
     </Sheet>
   )

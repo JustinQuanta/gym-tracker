@@ -58,7 +58,7 @@ export default function WorkoutDetail() {
 
   const edit = () => {
     if (activeWorkout.get() && !confirm('You have a workout in progress. Replace it with this one to edit?')) return
-    activeWorkout.set(workoutToDraft(w)); nav('/workout')
+    activeWorkout.set(workoutToDraft(w, exById, me)); nav('/workout')
   }
 
   const repeat = () => {

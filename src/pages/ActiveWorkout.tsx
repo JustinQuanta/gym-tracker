@@ -9,6 +9,7 @@ import { draftExercise, blankSet, restGaps, averageRest, nextSet } from '../lib/
 import { exerciseHistory, previousSets } from '../lib/stats'
 import { recommend, settingsFor, warmupSets, fmt, perDumbbell, PER_DUMBBELL_HINT } from '../lib/progression'
 import { e1rm } from '../lib/strength'
+import { entryLabel, entryText, setTotal } from '../lib/plates'
 import { clock, cx, haptic, tonnes } from '../lib/util'
 import type { DraftExercise, DraftWorkout, SetType } from '../lib/types'
 
@@ -49,7 +50,7 @@ export default function ActiveWorkout() {
   const addExercises = (ids: string[]) => mut((d) => { for (const id of ids) if (exById[id]) d.exercises.push(draftExercise(exById[id], history, me!)) })
 
   const doneSets = draft.exercises.flatMap((e) => e.sets.filter((s) => s.done))
-  const volume = draft.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done && s.set_type !== 'warmup').reduce((b, s) => b + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0), 0), 0)
+  const volume = draft.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done && s.set_type !== 'warmup').reduce((b, s) => b + setTotal(e, s) * (parseInt(s.reps) || 0), 0), 0)
   const elapsed = (Date.now() - +new Date(draft.started_at)) / 1000
   const gaps = restGaps(draft)
 
@@ -74,16 +75,16 @@ export default function ActiveWorkout() {
         const nx = d.exercises[n.ei], ns = nx.sets[n.si]
         const working = nx.sets.filter((x) => x.set_type !== 'warmup')
         const which = ns.set_type === 'warmup' ? 'warm-up' : `set ${working.indexOf(ns) + 1} of ${working.length}`
-        const load = ns.weight || ns.reps ? ` · ${ns.weight || 0} kg × ${ns.reps || '?'}` : ''
+        const load = ns.weight || ns.reps ? ` · ${entryLabel(nx, ns)} × ${ns.reps || '?'}` : ''
         next = `${exById[nx.exercise_id]?.name.replace(/ \(.*\)/, '') ?? 'Next'} · ${which}${load}`
       }
       if (rest > 0) restTimer.start(rest, { exerciseId: exercise.id, base: rest, next })
     }
     // PR check against all previous sessions and earlier sets today
     if (s.set_type !== 'warmup') {
-      const val = e1rm(parseFloat(s.weight) || 0, parseInt(s.reps) || 0)
+      const val = e1rm(setTotal(ex, s), parseInt(s.reps) || 0)
       const prevBest = Math.max(0, ...exerciseHistory(history, ex.exercise_id).map((h) => h.bestE1rm))
-      const todayBest = Math.max(0, ...ex.sets.filter((x, i) => i !== si && x.done && x.set_type !== 'warmup').map((x) => e1rm(parseFloat(x.weight) || 0, parseInt(x.reps) || 0)))
+      const todayBest = Math.max(0, ...ex.sets.filter((x, i) => i !== si && x.done && x.set_type !== 'warmup').map((x) => e1rm(setTotal(ex, x), parseInt(x.reps) || 0)))
       if (prevBest > 0 && val > prevBest + 0.01 && val > todayBest + 0.01) {
         setToast(`New PR! ${exercise.name.replace(/ \(.*\)/, '')} — est. 1RM ${fmt(Math.round(val * 10) / 10)} kg`)
         haptic(200)
@@ -184,7 +185,8 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
   if (!exercise) return null
   let workingIdx = 0
 
-  const topWeight = Math.max(0, ...ex.sets.filter((s) => s.set_type !== 'warmup').map((s) => parseFloat(s.weight) || 0))
+  const bar = ex.bar
+  const topWeight = Math.max(0, ...ex.sets.filter((s) => s.set_type !== 'warmup' && s.weight !== '').map((s) => setTotal(ex, s)))
 
   return (
     <div className="mt-6">
@@ -192,6 +194,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-bold text-accent">{exercise.name}</div>
           {perDumbbell(exercise) && <div className="truncate text-[12px] text-dim">{PER_DUMBBELL_HINT}</div>}
+          {bar != null && <div className="truncate text-[12px] text-dim">Plates on one side · {fmt(bar)} kg bar added</div>}
         </div>
         <button onClick={() => setMenu(true)} className="press rounded-full bg-surface-2 p-1.5 text-muted" aria-label="Exercise options"><MoreHorizontal size={18} /></button>
       </div>
@@ -204,7 +207,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
       {/* Smart target */}
       <button onClick={() => setShowWhy((v) => !v)} className="mt-2 w-full rounded-2xl bg-accent/10 px-3 py-2.5 text-left">
         <div className="flex items-center gap-2 text-[13px] font-semibold text-accent">
-          <Sparkles size={14} /><span className="flex-1">{rec.headline}</span>
+          <Sparkles size={14} /><span className="flex-1">{rec.headline}{bar != null && rec.weight != null && rec.weight > bar ? ` (${entryText(rec.weight, bar)}/side)` : ''}</span>
           <ChevronDown size={16} className={cx('transition', showWhy && 'rotate-180')} />
         </div>
         {showWhy && <div className="mt-1.5 text-[13px] leading-snug text-ink/80">{rec.reason}{rec.note && <div className="mt-1 text-gold">{rec.note}</div>}<div className="mt-1 text-dim">Rep range {settings.rep_min}–{settings.rep_max} · +{fmt(settings.increment_kg)} kg steps · {settings.rest_sec}s rest</div></div>}
@@ -212,7 +215,7 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
 
       {/* Set table */}
       <div className="mt-2 grid grid-cols-[36px_1fr_72px_64px_44px] items-center gap-x-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-dim">
-        <div className="text-center">Set</div><div>Previous</div><div className="text-center">{perDumbbell(exercise) ? 'kg each' : 'kg'}</div><div className="text-center">Reps</div><div />
+        <div className="text-center">Set</div><div>Previous</div><div className="text-center">{bar != null ? 'kg/side' : perDumbbell(exercise) ? 'kg each' : 'kg'}</div><div className="text-center">Reps</div><div />
       </div>
       {ex.sets.map((s, si) => {
         const label = s.set_type === 'normal' ? String(++workingIdx) : TYPE_LABEL[s.set_type]
@@ -228,8 +231,8 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
           <div className={cx('mt-1 grid grid-cols-[36px_1fr_72px_64px_44px] items-center gap-x-2 rounded-xl px-1 py-1 transition-colors', s.done && 'bg-ok/10')}>
             <button onClick={() => setSetMenuIdx(si)} className={cx('h-9 rounded-lg bg-surface-2 text-[14px] font-bold', TYPE_COLOR[s.set_type])}>{label}</button>
             <button className="num truncate text-left text-[14px] text-muted"
-              onClick={() => p && mut((d) => { d.exercises[ei].sets[si].weight = fmt(Number(p.weight_kg)); d.exercises[ei].sets[si].reps = String(p.reps) })}>
-              {p ? `${fmt(Number(p.weight_kg))} × ${p.reps}${p.rpe ? ` @${p.rpe}` : ''}` : '—'}
+              onClick={() => p && mut((d) => { d.exercises[ei].sets[si].weight = entryText(Number(p.weight_kg), bar); d.exercises[ei].sets[si].reps = String(p.reps) })}>
+              {p ? `${entryText(Number(p.weight_kg), bar)} × ${p.reps}${p.rpe ? ` @${p.rpe}` : ''}` : '—'}
             </button>
             <input type="number" inputMode="decimal" value={s.weight} placeholder="0" onFocus={(e) => e.target.select()}
               onChange={(e) => mut((d) => { d.exercises[ei].sets[si].weight = e.target.value })}
@@ -252,8 +255,8 @@ function ExerciseBlock({ ex, ei, draft, mut, onSetDone, history, allWorkouts, ga
       <Sheet open={menu} onClose={() => setMenu(false)} title={exercise.name}>
         <div className="space-y-2">
           {exercise.equipment === 'barbell' && (
-            <MenuItem icon={<Flame size={18} />} label="Add warm-up sets" sub={topWeight ? `Ramp up to ${fmt(topWeight)} kg` : 'Enter a working weight first'} disabled={!topWeight}
-              onClick={() => { mut((d) => { const e = d.exercises[ei]; e.sets = [...warmupSets(topWeight).map((w) => blankSet(fmt(w.weight), String(w.reps), 'warmup')), ...e.sets.filter((x) => x.set_type !== 'warmup')] }); setMenu(false) }} />
+            <MenuItem icon={<Flame size={18} />} label="Add warm-up sets" sub={topWeight ? `Ramp up to ${fmt(topWeight)} kg${bar != null ? ' total' : ''}` : 'Enter a working weight first'} disabled={!topWeight}
+              onClick={() => { mut((d) => { const e = d.exercises[ei]; e.sets = [...warmupSets(topWeight, bar ?? 20).map((w) => blankSet(entryText(w.weight, bar), String(w.reps), 'warmup')), ...e.sets.filter((x) => x.set_type !== 'warmup')] }); setMenu(false) }} />
           )}
           {exercise.equipment === 'barbell' && <MenuItem icon={<Calculator size={18} />} label="Plate calculator" onClick={() => { setPlates(topWeight); setMenu(false) }} />}
           <MenuItem icon={<Info size={18} />} label="History & charts" onClick={() => { window.location.hash = `#/progress/${exercise.id}` }} />

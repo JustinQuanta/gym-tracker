@@ -66,6 +66,9 @@ export default function Settings() {
         <Field group label="Weekly goal (sessions)">
           <Segmented value={me!.weekly_goal} onChange={(v) => updateProfile({ weekly_goal: v })} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} />
         </Field>
+        <Field group label="Barbell weights" hint={me!.plate_entry !== false ? 'Type the plates on one side; the app adds the bar (20 kg, change it per exercise in Progress). Totals are still what count.' : 'Type the full weight, bar included.'}>
+          <Segmented value={me!.plate_entry !== false ? 'plates' : 'total'} onChange={(v) => updateProfile({ plate_entry: v === 'plates' })} options={[{ value: 'plates', label: 'Plates per side' }, { value: 'total', label: 'Total' }]} />
+        </Field>
       </Card>
 
       <SectionTitle>Reminders</SectionTitle>

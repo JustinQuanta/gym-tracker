@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session as AuthSession } from '@supabase/supabase-js'
 import { supabase, OPENED_FROM_RECOVERY_LINK } from './supabase'
+import { setTotal } from './plates'
 import type { Bodyweight, Crew, DraftWorkout, Exercise, Goal, Profile, Routine, Workout } from './types'
 
 /* ---------------- Offline outbox: finished workouts waiting to sync ---------------- */
@@ -19,7 +20,7 @@ export function draftToPayload(d: DraftWorkout, endedAt: string) {
       if (!reps && reps !== 0) continue
       sets.push({
         exercise_id: ex.exercise_id, exercise_index: ei, set_index: si++, set_type: s.set_type,
-        weight_kg: parseFloat(s.weight) || 0, reps, rpe: s.rpe ? parseFloat(s.rpe) : null,
+        weight_kg: setTotal(ex, s), reps, rpe: s.rpe ? parseFloat(s.rpe) : null,
       })
     }
   })

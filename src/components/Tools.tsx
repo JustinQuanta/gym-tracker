@@ -108,7 +108,7 @@ export function RestTimerBar() {
   const canSave = !!ex && t.base !== undefined && t.total !== t.base
   const saveDefault = async () => {
     if (!ex || !me) return
-    await updateProfile({ exercise_prefs: { ...me.exercise_prefs, [ex.id]: { ...settingsFor(ex, me.exercise_prefs?.[ex.id]), rest_sec: t.total } } })
+    await updateProfile({ exercise_prefs: { ...me.exercise_prefs, [ex.id]: { ...me.exercise_prefs?.[ex.id], ...settingsFor(ex, me.exercise_prefs?.[ex.id]), rest_sec: t.total } } })
     restTimer.set({ ...t, base: t.total })
   }
   return (
